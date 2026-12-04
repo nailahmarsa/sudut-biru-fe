@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kelola staf | Sudut Biru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/admin.css?v=staf-2"">
+  <script src="../js/config.js" defer></script>
+  <script src="../js/admin/kelola-staf.js?v=1" defer></script>
+</head>
+<body class="admin-page">
+  <div id="session-panel" class="container py-5">
+    <p id="session-message" role="status">Memeriksa sesi Admin…</p>
+    <button id="retry-session" class="btn btn-primary" hidden>Coba lagi</button>
+    <a href="../login.html">Ke halaman Login</a>
+  </div>
+
+  <div id="admin-app" class="admin-layout" hidden>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <img class="admin-logo" src="../assets/img/Logo plate.svg" alt="Sudut Biru" width="152" height="26">
+      <span class="workspace-label">ADMIN WORKSPACE</span>
+      <p class="nav-heading">PENGELOLAAN</p>
+      <nav aria-label="Navigasi Admin">
+        <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-item" href="master-menu.html"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
+        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & restock</a>
+        <a class="nav-item" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
+        <a class="nav-item active" href="kelola-staf.html" aria-current="page"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><strong id="admin-name">—</strong><small>Administrator</small></div>
+        </div>
+        <button id="logout" class="nav-item"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Keluar</button>
+        <p id="nav-message" class="small text-secondary" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- Konten utama dashboard -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><strong>Sudut Biru / Pondok Labu</strong><p id="today-text">—</p></div>
+        <span class="access-badge">Akses administrator</span>
+      </header>
+
+<main class="dashboard-content staff-content">
+  <div class="staff-heading"><div><h1>Kelola staf</h1><p>Tim yang tepat untuk setiap shift.</p></div><button id="add-staff" class="btn btn-primary">+ Tambah kasir</button></div>
+  <div class="staff-info"><strong>Akses sesuai tanggung jawab</strong><p>Kasir: transaksi &amp; riwayat shift. Admin: seluruh menu pengelolaan dan laporan.</p></div>
+  <div class="staff-table-wrap"><table class="staff-table"><caption class="visually-hidden">Daftar akun staf</caption><thead><tr><th>ID</th><th>Nama</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="staff-rows"><tr><td colspan="5">Memuat daftar staf…</td></tr></tbody></table></div>
+  <div class="staff-bottom"><p>Akun staf Sudut Biru Pondok Labu</p><button id="refresh-staff" class="btn btn-link">Perbarui</button></div>
+  <p id="staff-message" role="status" aria-live="polite"></p>
+</main>
+    </div>
+  </div>
+
+<dialog id="staff-dialog" class="staff-dialog" aria-labelledby="staff-title" aria-describedby="staff-description">
+  <form id="staff-form"><h2 id="staff-title">Tambah kasir</h2><p id="staff-description">Beri timmu akses sesuai peran.</p>
+    <fieldset id="staff-fields">
+      <div class="staff-field"><label for="staff-name">Nama lengkap</label><input class="form-control" id="staff-name" name="name" placeholder="Fajar Ramadhan" autocomplete="name" maxlength="100" required></div>
+      <div class="staff-field"><label for="staff-username">Nama pengguna</label><input class="form-control" id="staff-username" name="username" placeholder="fajar.kasir" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="3" maxlength="50" pattern="[A-Za-z0-9_.]+" title="Gunakan huruf, angka, titik, atau garis bawah." required></div>
+      <div class="staff-field"><label for="staff-email">Email</label><input class="form-control" id="staff-email" name="email" type="email" placeholder="fajar@example.com" autocomplete="email" maxlength="254" required></div>
+      <div class="staff-field"><label for="staff-password">Kata sandi awal</label><input class="form-control" id="staff-password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+      <div class="staff-actions"><button type="button" id="cancel-staff" class="btn staff-cancel">Batal</button><button type="submit" class="btn btn-primary">Simpan kasir</button></div>
+    </fieldset><p id="staff-form-message" class="staff-feedback" role="status" aria-live="polite"></p>
+  </form>
+</dialog>
+<dialog id="reset-dialog" class="staff-dialog staff-reset" aria-labelledby="reset-title">
+  <h2 id="reset-title">Reset kata sandi</h2><p id="reset-description"></p>
+  <div class="staff-actions"><button id="cancel-reset" class="btn staff-cancel">Batal</button><button id="confirm-reset" class="btn btn-primary">Kirim tautan reset</button></div>
+  <p id="reset-message" class="staff-feedback" role="status" aria-live="polite"></p>
+</dialog>
+</body>
+</html>

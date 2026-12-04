@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok & pemakaian | Sudut Biru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/admin.css?v=stok-1">
+  <script src="../js/config.js" defer></script>
+  <script src="../js/admin/stok-restock.js?v=integrasi-1" defer></script>
+</head>
+<body class="admin-page">
+  <div id="session-panel" class="container py-5">
+    <p id="session-message" role="status">Memeriksa sesi Admin…</p>
+    <button id="retry-session" class="btn btn-primary" hidden>Coba lagi</button>
+    <a href="../login.html">Ke halaman Login</a>
+  </div>
+
+  <div id="admin-app" class="admin-layout" hidden>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <img class="admin-logo" src="../assets/img/Logo plate.svg" alt="Sudut Biru" width="152" height="26">
+      <span class="workspace-label">ADMIN WORKSPACE</span>
+      <p class="nav-heading">PENGELOLAAN</p>
+      <nav aria-label="Navigasi Admin">
+        <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-item" href="master-menu.html"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
+        <a class="nav-item active" href="stok-restock.html" aria-current="page"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & pemakaian</a>
+        <a class="nav-item" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
+        <a class="nav-item" href="kelola-staf.html"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><strong id="admin-name">—</strong><small>Administrator</small></div>
+        </div>
+        <button id="logout" class="nav-item"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Keluar</button>
+        <p id="nav-message" class="small text-secondary" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- Konten utama dashboard -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><strong>Sudut Biru / Pondok Labu</strong><p id="today-text">—</p></div>
+        <span class="access-badge">Akses administrator</span>
+      </header>
+
+      <main class="dashboard-content stock-content">
+        <div class="dashboard-heading"><div><h1>Stok bahan &amp; bakery</h1><p>Pantau persediaan dan riwayat pemakaian bahan dari penjualan.</p></div></div>
+        <div class="stock-scroll">
+          <section class="stock-summary" aria-label="Ringkasan persediaan">
+            <article class="stock-card"><h2>Total persediaan</h2><strong id="stock-total">—</strong><p id="stock-breakdown">Data belum tersedia.</p></article>
+            <article class="stock-card"><h2>Stok menipis</h2><strong id="stock-low-count">—</strong><p>Item di bawah atau sama dengan batas minimum.</p></article>
+            <article class="stock-card"><h2>Stok habis</h2><strong id="stock-empty-count">—</strong><p>Item yang stoknya nol atau kurang.</p></article>
+          </section>
+          <div class="stock-table-wrap" tabindex="0" role="region" aria-label="Daftar persediaan"><table class="table stock-table align-middle"><thead><tr><th scope="col">Bahan / bakery</th><th scope="col">Jenis</th><th scope="col">Stok saat ini</th><th scope="col">Batas min.</th><th scope="col">Status</th></tr></thead><tbody id="stock-rows"><tr><td colspan="5">Data stok belum tersedia.</td></tr></tbody></table></div>
+          <div class="sync-row"><p id="stock-sync" role="status">Memuat persediaan…</p><button type="button" id="stock-refresh" class="btn btn-sm btn-light">Perbarui</button></div>
+          <section class="stock-history" aria-labelledby="history-title"><h2 id="history-title">Riwayat pemakaian stok</h2><p class="stock-history-note">Pemakaian setelah pembayaran berhasil · waktu sesuai catatan server</p><div class="stock-table-wrap" tabindex="0" role="region" aria-label="Riwayat pemakaian"><table class="table stock-table align-middle"><thead><tr><th scope="col">Tanggal</th><th scope="col">Bahan / bakery</th><th scope="col">Pemakaian</th><th scope="col">No. pesanan</th><th scope="col">Petugas</th></tr></thead><tbody id="history-rows"><tr><td colspan="5">Riwayat belum tersedia.</td></tr></tbody></table></div><p id="history-sync" class="small text-secondary" role="status"></p></section>
+          <p class="stock-footnote">Minuman mengurangi bahan sesuai resep; bakery mengurangi stok produk.</p>
+        </div>
+      </main>
+
+    </div>
+  </div>
+
+</body>
+</html>

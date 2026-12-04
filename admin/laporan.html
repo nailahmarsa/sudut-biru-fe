@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan | Sudut Biru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/admin.css?v=laporan-1">
+  <script src="../js/config.js" defer></script>
+  <script src="../js/admin/laporan.js?v=1" defer></script>
+</head>
+<body class="admin-page">
+  <div id="session-panel" class="container py-5">
+    <p id="session-message" role="status">Memeriksa sesi Admin…</p>
+    <button id="retry-session" class="btn btn-primary" hidden>Coba lagi</button>
+    <a href="../login.html">Ke halaman Login</a>
+  </div>
+
+  <div id="admin-app" class="admin-layout" hidden>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <img class="admin-logo" src="../assets/img/Logo plate.svg" alt="Sudut Biru" width="152" height="26">
+      <span class="workspace-label">ADMIN WORKSPACE</span>
+      <p class="nav-heading">PENGELOLAAN</p>
+      <nav aria-label="Navigasi Admin">
+        <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-item" href="master-menu.html"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
+        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & restock</a>
+        <a class="nav-item active" href="laporan.html" aria-current="page"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
+        <a class="nav-item" href="kelola-staf.html"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><strong id="admin-name">—</strong><small>Administrator</small></div>
+        </div>
+        <button id="logout" class="nav-item"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Keluar</button>
+        <p id="nav-message" class="small text-secondary" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- Konten utama dashboard -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><strong>Sudut Biru / Pondok Labu</strong><p id="today-text">—</p></div>
+        <span class="access-badge">Akses administrator</span>
+      </header>
+
+      <main class="dashboard-content report-content">
+        <div class="dashboard-heading"><div><h1>Laporan bulanan</h1><p>Pilih satu bulan untuk melihat omzet, pesanan, dan menu terlaris.</p></div><button id="export-report" class="btn btn-primary report-export" disabled aria-describedby="export-hint">↓ Ekspor PDF</button></div>
+        <section class="report-filter" aria-label="Filter laporan"><div><label for="report-month" class="form-label">Periode bulan</label><input id="report-month" type="month" class="form-control" min="2000-01" required></div><div><p>Pilih bulan untuk memperbarui laporan secara otomatis.</p><small id="report-period-note">Transaksi lunas · periode berdasarkan waktu WIB.</small></div></section>
+        <section class="report-summary" aria-label="Ringkasan laporan"><article class="report-card"><h2>Total omzet</h2><strong id="report-revenue">—</strong><p id="report-period">—</p></article><article class="report-card"><h2>Total pesanan</h2><strong id="report-orders">—</strong><p id="report-payment">—</p></article><article class="report-card"><h2>Best seller</h2><strong id="report-best">—</strong><p id="report-best-note">—</p></article></section>
+        <section class="report-details" aria-labelledby="report-detail-title"><h2 id="report-detail-title">Rincian harian pada bulan terpilih</h2><p id="report-empty" class="report-empty" hidden>Belum ada transaksi lunas pada bulan ini.</p><div class="report-table-wrap" tabindex="0" role="region" aria-label="Rincian laporan harian"><table class="table align-middle report-table"><thead><tr><th scope="col">Tanggal</th><th scope="col">Pesanan</th><th scope="col">Omzet</th><th scope="col">Rata-rata</th><th scope="col">Status</th></tr></thead><tbody id="report-rows"><tr><td colspan="5">Data laporan belum tersedia.</td></tr></tbody></table></div><p id="report-total" class="report-total">Total: —</p></section>
+        <div class="sync-row report-sync"><p id="report-sync" role="status">Memuat laporan…</p><button id="report-refresh" type="button" class="btn btn-sm btn-light">Perbarui</button></div>
+        <p id="export-hint" class="report-export-hint">Ekspor PDF membuka dialog cetak. Pilih “Simpan sebagai PDF”.</p>
+        <p id="report-print-note" class="report-print-note"></p>
+      </main>
+
+    </div>
+  </div>
+
+</body>
+</html>
