@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Admin | Sudut Biru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/admin.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js" defer></script>
+  <script src="../js/config.js" defer></script>
+  <script src="../js/admin/admin-dashboard.js" defer></script>
+</head>
+<body class="admin-page">
+  <div id="session-panel" class="container py-5">
+    <p id="session-message" role="status">Memeriksa sesi Admin…</p>
+    <button id="retry-session" class="btn btn-primary" hidden>Coba lagi</button>
+    <a href="../login.html">Ke halaman Login</a>
+  </div>
+
+  <div id="admin-app" class="admin-layout" hidden>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <img class="admin-logo" src="../assets/img/Logo plate.svg" alt="Sudut Biru" width="152" height="26">
+      <span class="workspace-label">ADMIN WORKSPACE</span>
+      <p class="nav-heading">PENGELOLAAN</p>
+      <nav aria-label="Navigasi Admin">
+        <a class="nav-item active" href="dashboard-admin.html" aria-current="page"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-item" data-pending="Master menu" href="master-menu.html"><i class="fa-regular fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
+        <a class="nav-item" data-pending="Stok & restock" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & restock</a>
+        <a class="nav-item" data-pending="Laporan" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
+        <a class="nav-item" data-pending="Kelola staf" href="kelola-staf.html"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><strong id="admin-name">—</strong><small>Administrator</small></div>
+        </div>
+        <button id="logout" class="nav-item"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Keluar</button>
+        <p id="nav-message" class="small text-secondary" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- Konten utama dashboard -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><strong>Sudut Biru / Pondok Labu</strong><p id="today-text">—</p></div>
+        <span class="access-badge">Akses administrator</span>
+      </header>
+
+      <main class="dashboard-content">
+        <div class="dashboard-heading">
+          <div><h1 id="summary-title">Ringkasan hari ini</h1><p id="greeting">Selamat datang.</p></div>
+          <div class="date-controls">
+            <label class="visually-hidden" for="dashboard-date">Tanggal laporan, zona WIB</label>
+            <input class="form-control" type="date" id="dashboard-date" required>
+            <button class="btn btn-outline-primary btn-sm" id="today-button">Hari ini</button>
+          </div>
+        </div>
+
+        <div class="sync-row">
+          <p id="sync-status" role="status">Menunggu data…</p>
+          <button id="refresh" class="btn btn-sm btn-light">Perbarui</button>
+        </div>
+
+        <section class="summary-grid" aria-label="Ringkasan penjualan">
+          <article class="dashboard-card metric"><h2 id="revenue-label">Omzet hari ini</h2><strong id="revenue">—</strong><p id="revenue-change">—</p></article>
+          <article class="dashboard-card metric"><h2>Total pesanan lunas</h2><strong id="orders">—</strong><p id="orders-change">—</p></article>
+          <article class="dashboard-card metric"><h2>Menu terlaris</h2><strong id="best-menu">—</strong><p id="best-menu-qty">—</p></article>
+        </section>
+
+        <div class="analysis-grid">
+          <section class="dashboard-card" aria-labelledby="chart-title">
+            <div class="section-heading">
+              <div><h2 id="chart-title">Tren omzet</h2><p>7 hari sampai tanggal pilihan</p></div>
+              <span class="chart-legend">Omzet</span>
+            </div>
+            <div class="chart-box">
+              <canvas id="revenue-chart" role="img" aria-label="Grafik omzet tujuh hari"></canvas>
+              <p id="chart-message" class="chart-message">Data belum tersedia.</p>
+            </div>
+            <details class="chart-details"><summary>Lihat angka grafik</summary><ul id="chart-values"></ul></details>
+          </section>
+
+          <section class="dashboard-card" aria-labelledby="popular-title">
+            <h2 id="popular-title">Paling disukai</h2>
+            <p class="section-subtitle">Berdasarkan jumlah item terjual</p>
+            <ol id="popular-list" class="popular-list"><li class="empty-state">Data belum tersedia.</li></ol>
+          </section>
+        </div>
+
+        <section class="dashboard-card cashier-panel" aria-labelledby="cashier-title">
+          <div class="section-heading">
+            <div><h2 id="cashier-title">Laporan per kasir</h2><p id="cashier-subtitle">Ringkasan performa shift & metode pembayaran</p></div>
+            <span id="active-cashiers" class="access-badge">Kasir aktif: —</span>
+          </div>
+          <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel laporan kasir">
+            <table class="table align-middle mb-0">
+              <thead><tr><th scope="col">KASIR</th><th scope="col">SHIFT</th><th scope="col">PESANAN</th><th scope="col">QRIS</th><th scope="col">TUNAI</th><th scope="col">TOTAL OMZET</th></tr></thead>
+              <tbody id="cashier-rows"><tr><td colspan="6" class="empty-state">Data belum tersedia.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+</body>
+</html>

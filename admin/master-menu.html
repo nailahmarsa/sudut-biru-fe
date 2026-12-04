@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master menu | Sudut Biru</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/admin.css?v=4">
+  <script src="../js/config.js" defer></script>
+  <script src="../js/admin/master-menu.js?v=integrasi-1" defer></script>
+</head>
+<body class="admin-page">
+  <div id="session-panel" class="container py-5">
+    <p id="session-message" role="status">Memeriksa sesi Admin…</p>
+    <button id="retry-session" class="btn btn-primary" hidden>Coba lagi</button>
+    <a href="../login.html">Ke halaman Login</a>
+  </div>
+
+  <div id="admin-app" class="admin-layout" hidden>
+    <!-- Sidebar -->
+    <aside class="admin-sidebar">
+      <img class="admin-logo" src="../assets/img/Logo plate.svg" alt="Sudut Biru" width="152" height="26">
+      <span class="workspace-label">ADMIN WORKSPACE</span>
+      <p class="nav-heading">PENGELOLAAN</p>
+      <nav aria-label="Navigasi Admin">
+        <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
+        <a class="nav-item active" href="master-menu.html" aria-current="page"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
+        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & pemakaian</a>
+        <a class="nav-item" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
+        <a class="nav-item" href="kelola-staf.html"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <i class="fa-regular fa-user" aria-hidden="true"></i>
+          <div><strong id="admin-name">—</strong><small>Administrator</small></div>
+        </div>
+        <button id="logout" class="nav-item"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>Keluar</button>
+        <p id="nav-message" class="small text-secondary" role="status"></p>
+      </div>
+    </aside>
+
+    <!-- Konten utama dashboard -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div><strong>Sudut Biru / Pondok Labu</strong><p id="today-text">—</p></div>
+        <span class="access-badge">Akses administrator</span>
+      </header>
+
+      <main class="dashboard-content menu-content" id="menu-view">
+        <div class="dashboard-heading"><div><h1 tabindex="-1" id="menu-heading">Master menu</h1><p>Atur rasa, harga, dan ketersediaan menu cafe.</p></div><button id="add-menu" class="btn btn-primary menu-add">+ Tambah menu</button></div>
+        <div class="menu-toolbar">
+          <div class="menu-search"><label class="visually-hidden" for="menu-search">Cari nama atau kode menu</label><input id="menu-search" class="form-control" type="search" placeholder="Cari nama menu..." maxlength="100"><button id="clear-search" aria-label="Kosongkan pencarian" type="button">×</button></div>
+          <label class="visually-hidden" for="menu-category">Kategori menu</label><select id="menu-category" class="form-select"><option value="">Semua kategori</option><option>Coffee</option><option>Non-Coffee</option><option>Bakery</option></select>
+          <span id="menu-count" role="status">— menu</span>
+        </div>
+        <div class="menu-table-wrap" tabindex="0" role="region" aria-label="Daftar master menu">
+          <table class="table align-middle menu-table"><thead><tr><th scope="col">Menu</th><th scope="col">Kategori</th><th scope="col">Harga</th><th scope="col">Aksi</th></tr></thead><tbody id="menu-rows"><tr><td colspan="4" class="empty-state">Menunggu data menu…</td></tr></tbody></table>
+        </div>
+        <div class="sync-row"><p id="menu-status" role="status">Menunggu data menu…</p><button class="btn btn-sm btn-light" id="menu-refresh">Perbarui</button></div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="menu-dialog" aria-labelledby="menu-dialog-title" aria-describedby="menu-dialog-subtitle" class="menu-dialog menu-form-dialog">
+    <form id="menu-form">
+      <header class="menu-modal-heading"><h2 id="menu-dialog-title">Tambah menu</h2><p id="menu-dialog-subtitle">Lengkapi detail menu untuk katalog cafe.</p><button type="button" id="close-menu" class="menu-modal-close" aria-label="Tutup form menu">×</button></header>
+      <fieldset id="menu-fields">
+        <div class="menu-modal-field"><label class="form-label" for="menu-code">Kode menu</label><input id="menu-code" class="form-control" maxlength="20" pattern="[A-Za-z0-9-]+" placeholder="BR-007" required><small class="text-secondary">Kode unik; tidak dapat diubah setelah disimpan.</small></div>
+        <div class="menu-modal-field"><label class="form-label" for="menu-name">Nama menu</label><input id="menu-name" class="form-control" maxlength="100" placeholder="Signature latte" required></div>
+        <div class="menu-modal-field"><label class="form-label" for="menu-type">Kategori</label><select id="menu-type" class="form-select"><option>Coffee</option><option>Non-Coffee</option><option>Bakery</option></select></div>
+        <div class="menu-modal-field"><label class="form-label" for="menu-price">Harga (Rp)</label><input id="menu-price" class="form-control" type="text" inputmode="numeric" maxlength="11" placeholder="32.000" pattern="[0-9]+|[0-9]{1,3}(\.[0-9]{3})+" title="Masukkan rupiah bulat, misalnya 32000 atau 32.000" required></div>
+        <div class="menu-modal-photo"><label class="form-label" for="menu-photo">Foto menu</label><div class="menu-photo-picker"><div class="menu-photo-preview"><img id="menu-photo-preview" alt="Pratinjau foto menu" hidden><span id="menu-photo-empty">Belum ada foto</span></div><div class="menu-photo-controls"><input id="menu-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" id="choose-menu-photo" class="btn menu-ghost-button">Pilih foto menu</button><p id="menu-photo-note">JPG, PNG, atau WebP · Maks. 2 MB.</p><p id="menu-photo-error" role="status"></p></div></div></div>
+        <div class="form-check mt-3"><input id="menu-favorite" class="form-check-input" type="checkbox"><label for="menu-favorite" class="form-check-label">Menu favorit</label></div>
+        <div id="menu-active-field" class="form-check mt-2" hidden><input id="menu-active" class="form-check-input" type="checkbox"><label for="menu-active" class="form-check-label">Menu aktif</label></div>
+        <p class="small text-secondary mt-3">Menu baru dapat dijual setelah resep SOP dan bahan tersedia.</p>
+        <footer class="menu-modal-footer"><button type="button" class="btn menu-ghost-button" id="cancel-menu">Batal</button><button type="submit" class="btn btn-primary" id="save-menu">Simpan menu</button></footer>
+      </fieldset>
+      <p id="menu-form-message" role="status"></p>
+    </form>
+  </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" class="menu-dialog">
+    <h2 id="delete-title">Nonaktifkan menu?</h2><p id="delete-description"></p><p class="small text-secondary">Menu tetap terlihat di Master Menu Admin dan bisa diaktifkan kembali lewat Edit.</p>
+    <div class="menu-dialog-actions"><button id="cancel-delete" class="btn btn-light">Batal</button><button id="confirm-delete" class="btn btn-danger">Nonaktifkan</button></div><p id="delete-message" class="small mt-3 mb-0" role="status"></p>
+  </dialog>
+</body>
+</html>

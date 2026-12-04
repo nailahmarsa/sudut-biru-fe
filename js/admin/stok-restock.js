@@ -1,0 +1,99 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  // Inventory hanya baca, sesuai kontrak BE.
+  const ENDPOINT = { list: "/inventory/index.php", history: "/inventory/history.php" };
+  const state = { items: null, last: null, csrf: "", user: null, busy: false, stopped: false, missing: false, timer: null, controller: null, version: 0, pending: null, optionsKey: "" };
+  const num = n => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(n);
+  const date = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  const historyDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", year: "numeric", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const unit = item => item.satuan === "g" ? "gram" : item.satuan;
+  const status = item => item.stok <= 0 ? ["Habis", "stock-empty"] : item.stok <= item.minimum_stok ? ["Menipis", "stock-low"] : ["Tersedia", "stock-ok"];
+  function clock() { const now = new Date(); $("today-text").textContent = `${date.format(now)} · ${time.format(now)} WIB`; }
+  function deny(message) { state.stopped = true; state.user = null; $("admin-app").hidden = true; $("session-panel").hidden = false; $("session-message").textContent = message; $("retry-session").hidden = true; }
+  async function request(path, options = {}) {
+    const response = await fetch(API_BASE_URL + path, { credentials: "include", cache: "no-store", ...options });
+    if (response.status === 401 || response.status === 403) { deny("Sesi berakhir atau akses Admin ditolak."); if (response.status === 401) location.replace("../login.html"); throw new Error("Silakan login kembali sebagai Admin."); }
+    if (response.status === 404) { const error = new Error("API stok belum tersedia atau item tidak ditemukan."); error.status = 404; throw error; }
+    let result; try { result = await response.json(); } catch { throw new Error("Respons server bukan JSON yang sesuai."); }
+    if (!response.ok || result.status !== "success") throw new Error(result.message || "Permintaan gagal.");
+    return result.data;
+  }
+  async function session(signal) {
+    const data = await request("/auth/check-session.php", { signal });
+    if (data?.user?.role !== "admin" || [true, 1, "1"].includes(data.user.must_change_password)) { deny("Akses Admin dan perubahan sandi awal diperlukan."); throw new Error("Akun belum dapat membuka halaman Admin."); }
+    state.user = data.user; state.csrf = data.csrf_token;
+    $("admin-name").textContent = data.user.name || data.user.username;
+    $("session-panel").hidden = true; $("admin-app").hidden = false;
+  }
+  function validate(data) {
+    if (!Array.isArray(data?.items) || !data.items.every(i => i && Number.isSafeInteger(i.id) && typeof i.nama_item === "string" && typeof i.satuan === "string" && typeof i.stok === "number" && Number.isFinite(i.stok) && typeof i.minimum_stok === "number" && Number.isFinite(i.minimum_stok))) throw new Error("Format persediaan belum sesuai kontrak API.");
+    if (!data.summary || !["total_items", "tersedia", "menipis", "habis"].every(k => Number.isSafeInteger(data.summary[k]) && data.summary[k] >= 0)) throw new Error("Ringkasan stok belum sesuai kontrak API.");
+    return data;
+  }
+  function emptyRow(id, message) { const body = $(id); body.replaceChildren(); const cell = body.insertRow().insertCell(); cell.colSpan = 5; cell.textContent = message; cell.className = "text-secondary"; }
+  function render(data) {
+    state.items = data.items;
+    $("stock-total").textContent = `${data.summary.total_items} item`;
+    $("stock-breakdown").textContent = `${data.summary.tersedia} tersedia · ${data.summary.menipis} menipis · ${data.summary.habis} habis`;
+    $("stock-low-count").textContent = `${data.summary.menipis} item`;
+    $("stock-empty-count").textContent = `${data.summary.habis} item`;
+    $("stock-rows").replaceChildren();
+    if (!data.items.length) emptyRow("stock-rows", "Belum ada persediaan yang terdaftar.");
+    data.items.forEach(item => {
+      const row = $("stock-rows").insertRow();
+      [item.nama_item, item.tipe === "produk" ? "Produk / bakery" : "Bahan / kemasan", `${num(item.stok)} ${unit(item)}`, `${num(item.minimum_stok)} ${unit(item)}`].forEach(value => { row.insertCell().textContent = value; });
+      const cell = row.insertCell(); [cell.textContent, cell.className] = status(item);
+    });
+  }
+  function renderHistory(data) {
+    if (!Array.isArray(data?.movements) || !data.movements.every(h => h && typeof h.nama_item === "string" && typeof h.jumlah_perubahan === "number" && Number.isFinite(h.jumlah_perubahan) && typeof h.created_at === "string")) throw new Error("Format riwayat stok belum sesuai kontrak API.");
+    $("history-rows").replaceChildren();
+    if (!data.movements.length) emptyRow("history-rows", "Belum ada pemakaian stok dari penjualan.");
+    data.movements.forEach(h => {
+      const row = $("history-rows").insertRow();
+      // Timestamp SQL tidak memiliki zona waktu; tampilkan sesuai server tanpa menggeser jam.
+      [h.created_at, h.nama_item, `${num(h.jumlah_perubahan)} ${h.satuan}`, h.no_pesanan || "—", h.nama_staf || "—"].forEach(value => { row.insertCell().textContent = value; });
+    });
+  }
+  async function refresh(manual = false) {
+    if (state.busy || state.stopped || document.hidden) return;
+    if (manual) state.missing = false;
+    clearTimeout(state.timer); state.controller?.abort(); const version = ++state.version, controller = new AbortController(); state.controller = controller;
+    const timeout = setTimeout(() => controller.abort(), 12000); $("stock-refresh").disabled = true;
+    try {
+      await session(controller.signal); if (version !== state.version) return;
+      
+      const results = await Promise.allSettled([request(ENDPOINT.list, { signal: controller.signal }), request(ENDPOINT.history, { signal: controller.signal })]);
+      if (version !== state.version || state.stopped) return;
+      try {
+        if (results[0].status === "rejected") throw results[0].reason;
+        render(validate(results[0].value)); state.last = new Date();
+        $("stock-sync").textContent = `Diperbarui ${time.format(state.last)} WIB · pembaruan otomatis setiap 5 detik`;
+      } catch (error) { $("stock-sync").textContent = error.message + (state.last ? " Menampilkan data terakhir; belum diperbarui." : " Data belum tersedia."); }
+      try {
+        if (results[1].status === "rejected") throw results[1].reason;
+        renderHistory(results[1].value); $("history-sync").textContent = `Diperbarui ${time.format(new Date())} WIB`;
+      } catch (error) { $("history-sync").textContent = error.message + " Riwayat belum diperbarui."; }
+    } catch (error) {
+      if (version !== state.version || (controller.signal.aborted && document.hidden)) return;
+      const message = error.name === "AbortError" ? "Server belum merespons." : error.message;
+      if (!state.user) { $("session-message").textContent = message; $("retry-session").hidden = state.stopped; }
+      else $("stock-sync").textContent = message + (state.last ? ` Menampilkan data terakhir ${time.format(state.last)} WIB.` : " Data belum tersedia.") + (state.missing ? " Klik Perbarui setelah API siap." : "");
+    } finally { clearTimeout(timeout); if (version === state.version) { $("stock-refresh").disabled = false; if (!state.stopped && !document.hidden) state.timer = setTimeout(() => refresh(), 5000); } }
+  }
+  $("stock-refresh").addEventListener("click", () => refresh(true)); $("retry-session").addEventListener("click", () => refresh(true));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(state.timer); state.controller?.abort(); } else { clock(); refresh(); } });
+  window.addEventListener("online", () => refresh());
+  window.addEventListener("pagehide", () => { state.stopped = true; ++state.version; clearTimeout(state.timer); state.controller?.abort(); });
+  window.addEventListener("pageshow", e => { if (e.persisted) { state.stopped = false; clock(); refresh(); } });
+  $("logout").addEventListener("click", async () => {
+    if (state.busy) return; state.stopped = true; ++state.version; clearTimeout(state.timer); state.controller?.abort(); $("logout").disabled = true;
+    const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
+    try { await request("/auth/logout.php", { method: "POST", headers: { "X-CSRF-Token": state.csrf }, signal: controller.signal }); location.replace("../login.html"); }
+    catch { $("nav-message").textContent = "Keluar belum berhasil. Coba kembali."; if (state.user) { state.stopped = false; refresh(); } }
+    finally { clearTimeout(timeout); $("logout").disabled = false; }
+  });
+  clock(); setInterval(clock, 1000); refresh();
+})();
