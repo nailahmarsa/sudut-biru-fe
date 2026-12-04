@@ -82,7 +82,7 @@ if (formLogin) {
     }
 
     const tujuan = {
-      admin: "admin/admin.html",
+      admin: "admin/dashboard-admin.html",
       kasir: "kasir/kasir.html"
     };
 

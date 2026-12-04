@@ -2,7 +2,7 @@
 const FRONTEND_BASE = new URL("../", document.currentScript.src);
 const halaman = document.body.dataset.page;
 const peranWajib = document.body.dataset.role;
-const tujuanHalaman = { admin: "admin/admin.html", kasir: "kasir/kasir.html" };
+const tujuanHalaman = { admin: "admin/dashboard-admin.html", kasir: "kasir/kasir.html" };
 
 function pindahHalaman(path) {
   window.location.replace(new URL(path, FRONTEND_BASE).href);

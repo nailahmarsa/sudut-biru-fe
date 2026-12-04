@@ -1,0 +1,1 @@
+//	Menyediakan fungsi untuk meminta atau mengirim data ke backend, supaya kode permintaan tidak ditulis berulang di setiap halaman.
