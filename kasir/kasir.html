@@ -263,5 +263,60 @@
       </div>
     </div>
   </div>
+
+  <!-- Popup: Pilih Pembayaran (QRIS / Tunai) -->
+  <div class="modal fade" id="modalBayar" tabindex="-1" aria-labelledby="judulBayar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bayar-modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Tutup">×</button>
+        <h2 class="modal-heading" id="judulBayar">Pilih Pembayaran</h2>
+        <p class="modal-sub">Pesanan #BR-0192 · Pilih QRIS atau Tunai</p>
+
+        <div class="pay-total">
+          <div class="pay-total-label">Total pembayaran</div>
+          <div class="pay-total-amount"><span class="rp">Rp</span><span id="payTotal">78.000</span></div>
+        </div>
+
+        <div class="pay-tabs">
+          <button type="button" class="pay-tab active" data-tab="qris">QRIS</button>
+          <button type="button" class="pay-tab" data-tab="tunai">Tunai (Cash)</button>
+        </div>
+
+        <!-- Tab QRIS -->
+        <div class="pay-pane" id="paneQris">
+          <div class="qr-box"><img src="../assets/img/qris-demo.svg" alt="QR demo pembayaran"></div>
+          <div class="qr-name">SUDUT BIRU</div>
+          <div class="qr-status">Menunggu pembayaran</div>
+          <p class="qr-hint">Pindai dengan aplikasi pembayaran pilihanmu.</p>
+          <p class="qr-demo">QR DEMO · BUKAN UNTUK PEMBAYARAN SUNGGUHAN</p>
+        </div>
+
+        <!-- Tab Tunai -->
+        <div class="pay-pane" id="paneTunai" hidden>
+          <label class="cash-label" for="uangDiterima">Uang Diterima Pelanggan</label>
+          <div class="cash-input">
+            <span>Rp</span>
+            <input type="text" id="uangDiterima" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="cash-quick" id="opsiUang"></div>
+          <div class="change-box" id="kotakKembalian">
+            <div class="change-label" id="labelKembalian">Kembalian Pelanggan</div>
+            <div class="change-amount" id="nilaiKembalian">Rp 0</div>
+          </div>
+          <div class="pay-summary">
+            <div><span>Total Tagihan</span><b id="sumTagihan">Rp 0</b></div>
+            <div><span>Tunai Diterima</span><b class="biru" id="sumDiterima">Rp 0</b></div>
+            <div><span>Kembalian</span><b class="hijau" id="sumKembalian">Rp 0</b></div>
+            <div><span>Metode &amp; Kasir</span><b class="abu">Tunai · Kasir 1</b></div>
+          </div>
+        </div>
+
+        <div class="modal-actions pay-actions">
+          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn-simpan" id="btnProsesBayar">Simulasikan pembayaran berhasil</button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

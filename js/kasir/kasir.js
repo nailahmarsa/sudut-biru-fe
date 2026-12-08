@@ -128,10 +128,7 @@ document.addEventListener('DOMContentLoaded', function () {
     tampilkanKeranjang();
   });
 
-  tombolBayar.addEventListener('click', function () {
-    // Sementara: popup pembayaran QRIS (frame 04A) dibuat di langkah berikutnya
-    alert('Popup pembayaran QRIS dibuat di langkah berikutnya.');
-  });
+  tombolBayar.addEventListener('click', bukaPembayaran);
 
   // Filter kategori
   tombolFilter.forEach(function (tombol) {
@@ -187,6 +184,118 @@ document.addEventListener('DOMContentLoaded', function () {
       keranjang[indexDiedit].catatan = Object.assign({}, pilihan);
     }
     modalCatatan.hide();
+  });
+
+  // ---------- Popup pembayaran (QRIS / Tunai) ----------
+  const modalBayarEl = document.getElementById('modalBayar');
+  const modalBayar = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalBayarEl) : null;
+  const tabBayar = modalBayarEl.querySelectorAll('.pay-tab');
+  const paneQris = document.getElementById('paneQris');
+  const paneTunai = document.getElementById('paneTunai');
+  const kolomUang = document.getElementById('uangDiterima');
+  const wadahOpsiUang = document.getElementById('opsiUang');
+  const kotakKembalian = document.getElementById('kotakKembalian');
+  const tombolProses = document.getElementById('btnProsesBayar');
+  let metode = 'qris';   // qris | tunai
+  let totalBayar = 0;
+
+  const hitungTotal = () => keranjang.reduce((jml, item) => jml + item.harga * item.jumlah, 0);
+  const uangDiterima = () => Number(kolomUang.value.replace(/\D/g, ''));
+
+  // Dua tombol uang cepat selain uang pas, dibulatkan ke atas (contoh total 78.000 -> 80.000 dan 100.000)
+  function buatOpsiUang(total) {
+    const hasil = [];
+    [10000, 50000, 100000].forEach(function (k) {
+      const n = Math.ceil(total / k) * k;
+      if (n > total && !hasil.includes(n)) hasil.push(n);
+    });
+    let n = total;
+    while (hasil.length < 2) {
+      n += 50000;
+      if (!hasil.includes(n)) hasil.push(n);
+    }
+    return hasil.slice(0, 2);
+  }
+
+  function isiOpsiUang() {
+    const daftar = [totalBayar].concat(buatOpsiUang(totalBayar));
+    wadahOpsiUang.innerHTML = daftar.map(function (nilai, i) {
+      const teks = i === 0 ? 'Uang Pas (' + rupiah(nilai) + ')' : rupiah(nilai);
+      return '<button type="button" data-nilai="' + nilai + '">' + teks + '</button>';
+    }).join('');
+  }
+
+  function perbaruiTunai() {
+    const diterima = uangDiterima();
+    const selisih = diterima - totalBayar;
+    const cukup = selisih >= 0;
+
+    kotakKembalian.classList.toggle('kurang', !cukup);
+    document.getElementById('labelKembalian').textContent = cukup ? 'Kembalian Pelanggan' : 'Uang belum cukup, kurang';
+    document.getElementById('nilaiKembalian').textContent = rupiah(Math.abs(selisih));
+    document.getElementById('sumTagihan').textContent = rupiah(totalBayar);
+    document.getElementById('sumDiterima').textContent = rupiah(diterima);
+    document.getElementById('sumKembalian').textContent = rupiah(cukup ? selisih : 0);
+
+    wadahOpsiUang.querySelectorAll('button').forEach(function (tombol) {
+      tombol.classList.toggle('selected', Number(tombol.dataset.nilai) === diterima);
+    });
+    if (metode === 'tunai') tombolProses.disabled = !cukup;
+  }
+
+  function pilihMetode(nama) {
+    metode = nama;
+    tabBayar.forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === nama));
+    paneQris.hidden = nama !== 'qris';
+    paneTunai.hidden = nama !== 'tunai';
+    if (nama === 'qris') {
+      tombolProses.textContent = 'Simulasikan pembayaran berhasil';
+      tombolProses.disabled = false;
+    } else {
+      tombolProses.textContent = 'Selesaikan Pembayaran Tunai';
+      perbaruiTunai();
+    }
+  }
+
+  function bukaPembayaran() {
+    if (keranjang.length === 0) return;
+    if (!modalBayar) {
+      alert('Popup belum termuat. Cek koneksi internet, lalu refresh halaman.');
+      return;
+    }
+    totalBayar = hitungTotal();
+    document.getElementById('payTotal').textContent = totalBayar.toLocaleString('id-ID');
+    isiOpsiUang();
+    kolomUang.value = totalBayar.toLocaleString('id-ID'); // awal: uang pas
+    pilihMetode('qris');
+    modalBayar.show();
+  }
+
+  tabBayar.forEach(function (tab) {
+    tab.addEventListener('click', function () { pilihMetode(tab.dataset.tab); });
+  });
+
+  // Ketik uang diterima: otomatis diberi titik ribuan
+  kolomUang.addEventListener('input', function () {
+    const angka = uangDiterima();
+    kolomUang.value = angka ? angka.toLocaleString('id-ID') : '';
+    perbaruiTunai();
+  });
+
+  wadahOpsiUang.addEventListener('click', function (e) {
+    const tombol = e.target.closest('button');
+    if (!tombol) return;
+    kolomUang.value = Number(tombol.dataset.nilai).toLocaleString('id-ID');
+    perbaruiTunai();
+  });
+
+  tombolProses.addEventListener('click', function () {
+    if (metode === 'tunai' && uangDiterima() < totalBayar) return;
+    // Sementara: tutup popup lalu kosongkan keranjang.
+    // Nanti di sini membuka popup struk (frame 04A / 04B).
+    modalBayar.hide();
+    keranjang = [];
+    tampilkanKeranjang();
   });
 
   // ---------- Tampilan awal ----------
