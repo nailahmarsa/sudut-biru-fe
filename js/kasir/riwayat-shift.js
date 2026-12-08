@@ -1,30 +1,51 @@
 // js/kasir/riwayat-shift.js
-// Halaman Riwayat shift: kartu ringkasan, tabel transaksi, dan pindah halaman.
+// Halaman Riwayat shift: kartu ringkasan, tabel transaksi, pindah halaman, dan popup Cetak Ulang Struk.
 
 document.addEventListener('DOMContentLoaded', function () {
 
   const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID');
   const PER_HALAMAN = 5;
 
-  // Data contoh. Nanti diganti data asli dari backend (lewat api.js).
-  const transaksi = [
-    { id: 'BR-0191', waktu: '10.42', item: 3, total: 78000 },
-    { id: 'BR-0190', waktu: '10.28', item: 2, total: 50000 },
-    { id: 'BR-0189', waktu: '10.14', item: 1, total: 28000 },
-    { id: 'BR-0188', waktu: '09.56', item: 4, total: 96000 },
-    { id: 'BR-0187', waktu: '09.41', item: 2, total: 52000 },
-    { id: 'BR-0186', waktu: '09.27', item: 1, total: 28000 },
-    { id: 'BR-0185', waktu: '09.12', item: 2, total: 48000 },
-    { id: 'BR-0184', waktu: '08.58', item: 1, total: 22000 },
-    { id: 'BR-0183', waktu: '08.47', item: 1, total: 30000 },
-    { id: 'BR-0182', waktu: '08.39', item: 2, total: 50000 },
-    { id: 'BR-0181', waktu: '08.31', item: 1, total: 20000 },
-    { id: 'BR-0180', waktu: '08.24', item: 1, total: 22000 },
-    { id: 'BR-0179', waktu: '08.17', item: 1, total: 30000 },
-    { id: 'BR-0178', waktu: '08.11', item: 1, total: 20000 },
-    { id: 'BR-0177', waktu: '08.06', item: 1, total: 28000 },
-    { id: 'BR-0176', waktu: '08.02', item: 1, total: 22000 }
+  // Harga menu (sama dengan halaman kasir)
+  const HARGA = {
+    'Cappuccino': 28000,
+    'Americano': 22000,
+    'Cafe latte': 30000,
+    'Matcha latte': 32000,
+    'Butter croissant': 20000
+  };
+
+  // Data contoh: [id, waktu, [[menu, jumlah], ...]]. Nanti diganti data asli dari backend (lewat api.js).
+  const daftar = [
+    ['BR-0191', '10.42', [['Cappuccino', 1], ['Cafe latte', 1], ['Butter croissant', 1]]],
+    ['BR-0190', '10.28', [['Americano', 1], ['Cappuccino', 1]]],
+    ['BR-0189', '10.14', [['Cappuccino', 1]]],
+    ['BR-0188', '09.56', [['Americano', 3], ['Cafe latte', 1]]],
+    ['BR-0187', '09.41', [['Americano', 1], ['Cafe latte', 1]]],
+    ['BR-0186', '09.27', [['Cappuccino', 1]]],
+    ['BR-0185', '09.12', [['Cappuccino', 1], ['Butter croissant', 1]]],
+    ['BR-0184', '08.58', [['Americano', 1]]],
+    ['BR-0183', '08.47', [['Cafe latte', 1]]],
+    ['BR-0182', '08.39', [['Americano', 1], ['Cappuccino', 1]]],
+    ['BR-0181', '08.31', [['Butter croissant', 1]]],
+    ['BR-0180', '08.24', [['Americano', 1]]],
+    ['BR-0179', '08.17', [['Cafe latte', 1]]],
+    ['BR-0178', '08.11', [['Butter croissant', 1]]],
+    ['BR-0177', '08.06', [['Cappuccino', 1]]],
+    ['BR-0176', '08.02', [['Americano', 1]]]
   ];
+
+  // Jumlah item dan total dihitung otomatis dari isi pesanan
+  const transaksi = daftar.map(function (d) {
+    const items = d[2].map((p) => ({ nama: p[0], jumlah: p[1], harga: HARGA[p[0]] }));
+    return {
+      id: d[0],
+      waktu: d[1],
+      items: items,
+      item: items.reduce((jml, i) => jml + i.jumlah, 0),
+      total: items.reduce((jml, i) => jml + i.jumlah * i.harga, 0)
+    };
+  });
 
   // ---------- Elemen halaman ----------
   const isiTabel = document.getElementById('isiTabel');
@@ -71,16 +92,45 @@ document.addEventListener('DOMContentLoaded', function () {
     if (halaman < jumlahHalaman) { halaman++; tampilkanTabel(); }
   });
 
-  // "Cetak ulang" di tiap baris
-  isiTabel.addEventListener('click', function (e) {
-    const tombol = e.target.closest('.link-cetak');
-    if (!tombol) return;
-    // Sementara: popup "Cetak Ulang Struk" dibuat di langkah berikutnya
-    alert('Popup Cetak Ulang Struk untuk ' + tombol.dataset.id + ' dibuat di langkah berikutnya.');
-  });
-
   // "Cetak ringkasan": cetak halaman ini (gaya cetak ada di kasir.css)
   document.getElementById('btnCetakRingkasan').addEventListener('click', function () {
+    window.print();
+  });
+
+  // ---------- Popup Cetak Ulang Struk ----------
+  const modalStrukEl = document.getElementById('modalStruk');
+  const modalStruk = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalStrukEl) : null;
+
+  function bukaStruk(id) {
+    if (!modalStruk) {
+      alert('Popup belum termuat. Cek koneksi internet, lalu refresh halaman.');
+      return;
+    }
+    const t = transaksi.find((x) => x.id === id);
+    const tanggal = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+
+    document.getElementById('strukKode').textContent = '#' + t.id;
+    document.getElementById('strukWaktu').textContent = tanggal + ' · ' + t.waktu;
+    document.getElementById('strukKasir').textContent = document.querySelector('.profile-name').textContent.trim();
+    document.getElementById('strukItems').innerHTML = t.items.map((item) => `
+      <div class="struk-baris">
+        <span class="si-nama">${item.nama}</span>
+        <span class="si-qty">${item.jumlah}</span>
+        <span class="si-harga">${rupiah(item.harga)}</span>
+      </div>`).join('');
+    document.getElementById('strukTotal').textContent = t.total.toLocaleString('id-ID');
+    document.getElementById('strukStatus').innerHTML = 'QRIS · LUNAS &nbsp;|&nbsp; Pajak sudah termasuk harga';
+    modalStruk.show();
+  }
+
+  // Klik "Cetak ulang" di salah satu baris tabel
+  isiTabel.addEventListener('click', function (e) {
+    const tombol = e.target.closest('.link-cetak');
+    if (tombol) bukaStruk(tombol.dataset.id);
+  });
+
+  // "+ Cetak Ulang": buka dialog cetak (yang tercetak hanya struknya)
+  document.getElementById('btnCetakUlang').addEventListener('click', function () {
     window.print();
   });
 

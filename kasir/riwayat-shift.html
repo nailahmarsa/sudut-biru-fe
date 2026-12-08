@@ -11,6 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/kasir.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
   <script src="../js/kasir/riwayat-shift.js" defer></script>
 </head>
 <body class="kasir-page riwayat-page">
@@ -95,6 +96,48 @@
         </div>
 
       </main>
+    </div>
+  </div>
+
+  <!-- Popup: Cetak Ulang Struk -->
+  <div class="modal fade" id="modalStruk" tabindex="-1" aria-labelledby="judulStruk" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content struk-modal">
+        <div class="struk-head">
+          <h2 class="modal-heading" id="judulStruk">Cetak Ulang Struk</h2>
+          <p class="modal-sub">Struk siap dicetak.</p>
+        </div>
+
+        <div class="struk-wrap">
+          <div class="struk-card">
+            <img class="struk-logo" src="../assets/img/Logo%20plate.svg" alt="Sudut Biru">
+            <p class="struk-alamat">Jl. Pondok Labu Raya</p>
+            <div class="struk-meta">
+              <div><span>Transaksi</span><b id="strukKode"></b></div>
+              <div><span>Tanggal</span><b id="strukWaktu"></b></div>
+              <div><span>Kasir</span><b id="strukKasir"></b></div>
+            </div>
+            <hr class="struk-garis">
+            <div class="struk-baris struk-th"><span>ITEM</span><span>QTY</span><span>HARGA SATUAN</span></div>
+            <div class="struk-items" id="strukItems"></div>
+            <hr class="struk-garis">
+            <div class="struk-total">
+              <span class="t">TOTAL</span>
+              <span class="n"><small>Rp</small><b id="strukTotal"></b></span>
+            </div>
+            <p class="struk-status" id="strukStatus"></p>
+            <div class="struk-foot">
+              <p>Terima kasih telah singgah.</p>
+              <small>Temukan Sudut Tenangmu</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions struk-actions">
+          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn-simpan" id="btnCetakUlang">+ Cetak Ulang</button>
+        </div>
+      </div>
     </div>
   </div>
 </body>
