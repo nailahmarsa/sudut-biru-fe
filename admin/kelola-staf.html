@@ -9,8 +9,9 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/admin.css?v=staf-2"">
-  <script src="../js/config.js" defer></script>
-  <script src="../js/admin/kelola-staf.js?v=1" defer></script>
+  <script src="../js/config.js?v=full-20261208" defer></script>
+  <script src="../js/api.js?v=full-20261208" defer></script>
+  <script src="../js/admin/kelola-staf.js?v=full-20261208" defer></script>
 </head>
 <body class="admin-page">
   <div id="session-panel" class="container py-5">
@@ -28,7 +29,7 @@
       <nav aria-label="Navigasi Admin">
         <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
         <a class="nav-item" href="master-menu.html"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
-        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & restock</a>
+        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & pemakaian</a>
         <a class="nav-item" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
         <a class="nav-item active" href="kelola-staf.html" aria-current="page"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
       </nav>
@@ -52,8 +53,8 @@
 <main class="dashboard-content staff-content">
   <div class="staff-heading"><div><h1>Kelola staf</h1><p>Tim yang tepat untuk setiap shift.</p></div><button id="add-staff" class="btn btn-primary">+ Tambah kasir</button></div>
   <div class="staff-info"><strong>Akses sesuai tanggung jawab</strong><p>Kasir: transaksi &amp; riwayat shift. Admin: seluruh menu pengelolaan dan laporan.</p></div>
-  <div class="staff-table-wrap"><table class="staff-table"><caption class="visually-hidden">Daftar akun staf</caption><thead><tr><th>ID</th><th>Nama</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="staff-rows"><tr><td colspan="5">Memuat daftar staf…</td></tr></tbody></table></div>
-  <div class="staff-bottom"><p>Akun staf Sudut Biru Pondok Labu</p><button id="refresh-staff" class="btn btn-link">Perbarui</button></div>
+  <div class="staff-table-wrap"><table class="staff-table"><caption class="visually-hidden">Daftar akun staf</caption><thead><tr><th>Username</th><th>Nama</th><th>Peran</th><th>Status</th><th>Aksi</th></tr></thead><tbody id="staff-rows"><tr><td colspan="5">Memuat daftar staf…</td></tr></tbody></table></div>
+  <div class="staff-bottom"><p>Akun kasir Sudut Biru Pondok Labu</p><button id="refresh-staff" class="btn btn-link">Perbarui</button></div>
   <p id="staff-message" role="status" aria-live="polite"></p>
 </main>
     </div>
@@ -63,16 +64,17 @@
   <form id="staff-form"><h2 id="staff-title">Tambah kasir</h2><p id="staff-description">Beri timmu akses sesuai peran.</p>
     <fieldset id="staff-fields">
       <div class="staff-field"><label for="staff-name">Nama lengkap</label><input class="form-control" id="staff-name" name="name" placeholder="Fajar Ramadhan" autocomplete="name" maxlength="100" required></div>
-      <div class="staff-field"><label for="staff-username">Nama pengguna</label><input class="form-control" id="staff-username" name="username" placeholder="fajar.kasir" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="3" maxlength="50" pattern="[A-Za-z0-9_.]+" title="Gunakan huruf, angka, titik, atau garis bawah." required></div>
+      <div class="staff-field"><label for="staff-username">Nama pengguna</label><input class="form-control" id="staff-username" name="username" placeholder="fajar.kasir" autocomplete="off" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]+" title="Gunakan huruf, angka, titik, atau garis bawah." required></div>
       <div class="staff-field"><label for="staff-email">Email</label><input class="form-control" id="staff-email" name="email" type="email" placeholder="fajar@example.com" autocomplete="email" maxlength="254" required></div>
-      <div class="staff-field"><label for="staff-password">Kata sandi awal</label><input class="form-control" id="staff-password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" maxlength="128" required></div>
+      <div class="staff-field" id="password-field"><label for="staff-password">Kata sandi awal</label><input class="form-control" id="staff-password" name="password" type="password" placeholder="Minimal 8 karakter" autocomplete="new-password" minlength="8" maxlength="72" required></div>
       <div class="staff-actions"><button type="button" id="cancel-staff" class="btn staff-cancel">Batal</button><button type="submit" class="btn btn-primary">Simpan kasir</button></div>
     </fieldset><p id="staff-form-message" class="staff-feedback" role="status" aria-live="polite"></p>
   </form>
 </dialog>
 <dialog id="reset-dialog" class="staff-dialog staff-reset" aria-labelledby="reset-title">
   <h2 id="reset-title">Reset kata sandi</h2><p id="reset-description"></p>
-  <div class="staff-actions"><button id="cancel-reset" class="btn staff-cancel">Batal</button><button id="confirm-reset" class="btn btn-primary">Kirim tautan reset</button></div>
+  <div class="staff-field"><label for="reset-password">Sandi sementara (8–72 byte)</label><input id="reset-password" type="password" class="form-control" autocomplete="new-password" maxlength="72"></div><div class="staff-field"><label for="reset-confirm">Konfirmasi sandi sementara</label><input id="reset-confirm" type="password" class="form-control" autocomplete="new-password" maxlength="72"></div>
+  <div class="staff-actions"><button id="cancel-reset" class="btn staff-cancel">Batal</button><button id="confirm-reset" class="btn btn-primary">Simpan sandi sementara</button></div>
   <p id="reset-message" class="staff-feedback" role="status" aria-live="polite"></p>
 </dialog>
 </body>

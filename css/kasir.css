@@ -352,3 +352,256 @@
   .riwayat-page .kasir-layout { display: block; height: auto; }
   .riwayat-page .riwayat-content { overflow: visible; }
 }
+
+
+/* POS layout revision — scoped to cashier workspace, not shift history. */
+.kasir-page #workspace {height:100dvh;min-height:0;overflow:hidden}
+.kasir-page #workspace .sidebar {overflow:auto;min-height:0}
+.kasir-page #workspace .kasir-main {min-height:0;overflow:hidden}
+.kasir-page #workspace .topbar {height:68px;gap:12px}
+.kasir-page #workspace .pos-controls {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:12px 24px;flex:none}
+.kasir-page #workspace .pos-controls > div {display:flex;flex-wrap:wrap;gap:8px}
+.kasir-page #workspace #pos-message {flex:1 1 250px;font-size:12px;color:#475569}
+.kasir-page #workspace #pending-list:not(:empty) {flex-basis:100%}
+.kasir-page #workspace #pending-list:empty {display:none}
+.kasir-page #workspace .kasir-content {display:grid;grid-template-columns:minmax(0,1fr) minmax(290px,336px);gap:20px;padding:20px 24px;overflow:hidden}
+.kasir-page #workspace .catalog-col {min-height:0;overflow:hidden}
+.kasir-page #workspace .filter-row {gap:8px;flex-wrap:wrap;flex-shrink:0}
+.kasir-page #workspace .filter-btn {flex:0 1 auto;padding:0 14px;white-space:nowrap;border:1px solid #e2e8f0}
+.kasir-page #workspace .filter-btn.active {border-color:#2563eb}
+.kasir-page #workspace .search-box {flex-shrink:0;margin-top:18px}
+.kasir-page #workspace .catalog-scroll {padding:2px 4px 10px 1px;overflow:auto}
+#menu-grid.pos-menu-grid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:12px;align-items:stretch}
+#menu-grid.pos-menu-grid .col {min-width:0;width:auto;padding:0}
+#menu-grid.pos-menu-grid .menu-card {height:100%;cursor:default;min-width:0;gap:8px}
+#menu-grid.pos-menu-grid .menu-card img,#menu-grid .menu-placeholder {height:clamp(100px,12vw,142px);border-radius:8px}
+#menu-grid .menu-name {overflow-wrap:anywhere;line-height:1.35;min-height:2.6em}
+#menu-grid .menu-card-body {flex:1;gap:5px}
+#menu-grid .menu-foot {height:auto;margin-top:auto;gap:5px;min-height:36px}
+#menu-grid .btn-add {width:34px;height:34px;flex:none;line-height:34px}
+#menu-grid .status-badge {z-index:1}
+.kasir-page #workspace .order-panel {width:auto;min-width:0;min-height:0;padding:18px;overflow:hidden}
+.kasir-page #workspace .order-items {margin:18px 0;overflow:auto;min-height:72px}
+.kasir-page #workspace .order-item {border:1px solid #e2e8f0;background:#f8fafc;border-radius:9px;padding:10px;overflow-wrap:anywhere}
+.kasir-page #workspace .order-item small {display:block;font-size:11px;color:#64748b}
+.kasir-page #workspace .order-item-row {height:auto;gap:8px;flex-wrap:wrap}
+.kasir-page #workspace .order-ctrl {gap:5px}
+.kasir-page #workspace .edit-btn {width:auto;padding:0 8px;font-size:12px}
+.kasir-page #workspace .order-summary {flex:none;padding-top:14px}
+.kasir-page #workspace .sum-total {padding-top:12px;margin-top:12px;gap:8px}
+.kasir-page #workspace .btn-pay {margin-top:16px}
+.pos-dialog .payment-caption {font-size:13px;color:#64748b;margin:6px 0}
+.pos-dialog .payment-total {font-size:28px;font-weight:700;color:#2563eb;margin:4px 0 18px}
+.pos-dialog .payment-choices {display:grid;gap:10px;margin:12px 0}
+.pos-dialog .payment-choice {display:flex;align-items:center;gap:12px;border:1px solid #e2e8f0;border-radius:10px;padding:14px;cursor:pointer;margin:0}
+.pos-dialog .payment-choice:has(input:checked) {border-color:#2563eb;background:#eff6ff}
+.pos-dialog .payment-choice i {font-size:24px;color:#2563eb}
+.pos-dialog .payment-choice strong,.pos-dialog .payment-choice small {display:block}
+.pos-dialog .payment-choice small {color:#64748b;font-size:12px}
+.pos-dialog .qris-panel {display:grid;justify-items:center;gap:12px;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin:14px 0;background:#f8fafc;text-align:center}
+.pos-dialog .qris-panel img {width:190px;height:190px;max-width:100%;object-fit:contain;background:white}
+.pos-dialog .qris-panel small {color:#64748b}
+.pos-dialog .cash-quick {display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.pos-dialog .receipt-preview {border:1px dashed #cbd5e1;border-radius:10px;padding:18px;margin:12px 0;background:#f8fafc;overflow-wrap:anywhere}
+.pos-dialog .receipt-preview p {margin:6px 0}
+.pos-dialog .receipt-success {color:#047857;font-weight:600}
+.pos-dialog #dialog-message:not(:empty) {color:#b91c1c;margin-top:12px}
+@media(max-width:1100px){.kasir-page #workspace .sidebar{width:180px;padding:20px 12px}.kasir-page #workspace .sidebar-logo{max-width:100%;margin:0}.kasir-page #workspace .kasir-content{gap:12px;padding:16px;grid-template-columns:minmax(0,1fr) minmax(270px,300px)}}
+@media(max-width:991px){.kasir-page #workspace{height:auto;min-height:100dvh;overflow:visible}.kasir-page #workspace .sidebar{width:100%;padding:12px;display:grid;grid-template-columns:140px 1fr;gap:8px;align-items:center}.kasir-page #workspace .workspace-tag,.kasir-page #workspace .sidebar-label{display:none}.kasir-page #workspace .sidebar-nav{flex-direction:row;flex-wrap:wrap;gap:6px}.kasir-page #workspace .sidebar-bottom{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:8px 0 0}.kasir-page #workspace .profile-box{padding:6px;margin:0}.kasir-page #workspace .kasir-main,.kasir-page #workspace .kasir-content{overflow:visible}.kasir-page #workspace .catalog-scroll{max-height:none}.kasir-page #workspace .order-panel{min-height:330px;overflow:visible}.kasir-page #workspace .order-items{max-height:45vh}.kasir-page #workspace .topbar{height:auto;min-height:64px;padding:12px 16px;flex-wrap:wrap}.kasir-page #workspace .shift-pill{height:auto;line-height:1.5;padding:7px 10px}}
+@media(max-width:700px){.kasir-page #workspace .kasir-content{grid-template-columns:minmax(0,1fr)}.kasir-page #workspace .sidebar{grid-template-columns:1fr}.kasir-page #workspace .pos-controls{padding:12px 16px}.kasir-page #workspace .order-panel{min-height:300px}.kasir-page #workspace .catalog-col{overflow:visible}}
+@media(max-height:720px) and (min-width:992px){.kasir-page #workspace{height:auto;min-height:100dvh;overflow:visible}.kasir-page #workspace .kasir-main,.kasir-page #workspace .kasir-content{overflow:visible}.kasir-page #workspace .order-panel{min-height:400px}.kasir-page #workspace .order-items{max-height:45vh}}
+
+/* Receipt modal and matching print layout. */
+#pos-dialog.receipt-dialog {width:600px;padding:28px;max-height:calc(100dvh - 32px)}
+#pos-dialog.receipt-dialog h2 {margin:0 0 8px;font-size:24px}
+.sb-receipt-sub {color:#64748b;font-size:14px;margin:0 0 20px!important}
+.sb-receipt {width:100%;max-width:460px;margin:0 auto;padding:20px;border:1px solid #e2e8f0;background:#fff;color:#0f172a;font:12px/1.5 Inter,Arial,sans-serif;overflow-wrap:anywhere}
+.sb-receipt-logo {display:block;width:152px;max-width:100%;height:32px;object-fit:contain;margin:0 auto 6px}
+.sb-receipt-address {text-align:center;color:#64748b;font-size:11px;margin:0!important}
+.sb-receipt-meta {margin:10px 0}
+.sb-receipt-pair {display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.sb-receipt-meta span {color:#64748b}.sb-receipt-pair strong{text-align:right;font-weight:500}
+.sb-receipt-table {width:100%;border-collapse:collapse;border-top:1px solid #cbd5e1;border-bottom:1px solid #cbd5e1;table-layout:fixed}
+.sb-receipt-table th {font-size:10px;color:#64748b;font-weight:600;padding:8px 0}
+.sb-receipt-table td {font-size:13px;padding:5px 0;vertical-align:top}
+.sb-receipt-table th:nth-child(2),.sb-receipt-table td:nth-child(2){width:36px;text-align:center}
+.sb-receipt-table th:last-child,.sb-receipt-table td:last-child{width:34%;text-align:right}.sb-receipt-table td:last-child{font-weight:600}
+.sb-receipt-table small{display:block;color:#64748b;font-size:10px}
+.sb-receipt-totals{font-size:20px;font-weight:700;padding:12px 0}.sb-receipt-totals strong{font-weight:700}
+.sb-receipt-status{text-align:center;color:#047857;font-size:11px;font-weight:500;margin:4px 0!important}
+.sb-receipt-thanks{text-align:center;font-weight:500;margin:8px 0 0!important}
+#pos-dialog.receipt-dialog .pos-dialog-actions{margin-top:32px;display:flex;gap:14px}
+#pos-dialog.receipt-dialog .pos-dialog-actions button{flex:1;min-height:44px}
+#pos-dialog.receipt-dialog #dialog-submit{order:-1;background:white;color:#0f172a;border:1px solid #e2e8f0}
+#pos-dialog.receipt-dialog #dialog-close{background:#2563eb;color:white}
+@media(max-width:480px){#pos-dialog.receipt-dialog{padding:16px}.sb-receipt{padding:12px}.sb-receipt-table td{font-size:11px}.sb-receipt-totals{font-size:17px}}
+@media print{body.printing-receipt #print-receipt .sb-receipt{width:100%;max-width:100%;border:0;padding:4mm;font-size:11px;color:#000}body.printing-receipt #print-receipt .sb-receipt-table td{font-size:11px}body.printing-receipt #print-receipt .sb-receipt-totals{font-size:16px}body.printing-receipt #print-receipt .sb-receipt-status{color:#000}body.printing-receipt #print-receipt .sb-receipt-table tr{break-inside:avoid}}
+
+/* V4: Restore original Figma catalog proportions; no payment/shift logic changes. */
+.kasir-page #workspace .kasir-content {grid-template-columns:minmax(0,1fr) 336px;gap:24px;padding:24px;}
+.kasir-page #workspace .catalog-col {min-width:0;}
+.kasir-page #workspace .filter-row {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+.kasir-page #workspace .filter-btn {width:100%;min-width:0;text-align:center;padding:0 4px;white-space:normal;border:0;}
+.kasir-page #workspace .search-box {margin-top:24px;}
+.kasir-page #workspace .list-head {flex-shrink:0;margin:22px 0 12px;}
+.kasir-page #workspace .catalog-scroll {padding:1px 2px 6px;min-height:0;overflow-y:auto;}
+#workspace #menu-grid.pos-menu-grid {grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 16px;}
+#workspace #menu-grid.pos-menu-grid .menu-card {background:white;border:1px solid #e2e8f0;border-radius:12px;padding:8px;gap:8px;box-shadow:0 1px 3px #0f172a08;}
+#workspace #menu-grid.pos-menu-grid .menu-card img,#workspace #menu-grid.pos-menu-grid .menu-placeholder {width:100%;height:auto;aspect-ratio:1.5;object-fit:cover;border-radius:8px;}
+#workspace #menu-grid .menu-name {min-height:0;font-size:14px;line-height:1.35;}
+#workspace #menu-grid .menu-card-body {gap:6px;padding:0 4px;}
+#workspace #menu-grid .menu-meta {font-size:12px;line-height:1.4;}
+#workspace #menu-grid .menu-foot {min-height:28px;margin-top:auto;}
+#workspace #menu-grid .btn-add {width:28px;height:28px;line-height:28px;background:#eff6ff;border-radius:6px;color:#2563eb;font-size:18px;}
+#workspace #menu-grid .stock-unavailable img {opacity:.55;}
+#workspace #menu-grid .stock-unavailable .menu-card-body {opacity:.65;}
+#workspace #menu-grid .status-badge {left:14px;top:14px;max-width:calc(100% - 28px);height:auto;min-height:22px;line-height:1.3;padding:4px 7px;white-space:normal;}
+#workspace #menu-grid .catalog-empty {grid-column:1/-1;}
+.kasir-page #workspace .order-panel {padding:20px;}
+.kasir-page #workspace .order-item {border:0;background:transparent;padding:0 0 8px;border-radius:0;}
+.kasir-page #workspace .order-items {margin:24px 0;min-height:0;}
+.kasir-page #workspace .order-summary {padding-top:20px;}
+.kasir-page #workspace .scroll-hint,.kasir-page #workspace .tax-note {flex-shrink:0;}
+.kasir-page #workspace .tax-note {margin-top:10px;}
+@media(max-width:1100px) and (min-width:992px){.kasir-page #workspace .kasir-content{grid-template-columns:minmax(0,1fr) 300px;gap:16px;padding:16px;}#workspace #menu-grid.pos-menu-grid{gap:12px;}}
+@media(max-width:991px){.kasir-page #workspace .kasir-content{grid-template-columns:minmax(0,1fr) minmax(250px,300px);gap:16px;padding:16px;}#workspace #menu-grid.pos-menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}}
+@media(max-width:700px){.kasir-page #workspace .kasir-content{grid-template-columns:minmax(0,1fr);}.kasir-page #workspace .filter-row{gap:6px;}}
+@media(max-width:340px){#workspace #menu-grid.pos-menu-grid{grid-template-columns:minmax(0,1fr);}}
+
+/* V5 — Figma custom drink modal only. No catalog, payment or receipt changes. */
+#pos-dialog.modifier-dialog {
+  box-sizing:border-box;
+  width:640px;
+  max-width:calc(100vw - 32px);
+  min-height:381px;
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:78px 39px 51px;
+  border:0;
+  border-radius:8px;
+  background:#fff;
+  color:#0f172a;
+  font-family:Inter,sans-serif;
+  box-shadow:none;
+  overflow:auto;
+}
+#pos-dialog.modifier-dialog::backdrop {background:rgba(15,23,42,.42);}
+#pos-dialog.modifier-dialog #dialog-title {
+  margin:0 11px 19px;
+  font-size:24px;
+  font-weight:700;
+  line-height:29px;
+}
+#pos-dialog.modifier-dialog .sb-modifier-x {
+  position:absolute;
+  top:22px;
+  right:36px;
+  display:grid;
+  place-items:center;
+  width:28px;
+  height:28px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#64748b;
+  font-size:28px;
+  line-height:1;
+  font-weight:400;
+}
+#pos-dialog.modifier-dialog .sb-modifier-options {display:grid;gap:11px;padding:0 12px;}
+#pos-dialog.modifier-dialog .sb-modifier-row {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;}
+#pos-dialog.modifier-dialog .sb-modifier-option {
+  box-sizing:border-box;
+  height:34px;
+  padding:0 5px;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+  background:#fff;
+  color:#475569;
+  font-size:12px;
+  font-weight:400;
+  line-height:1.2;
+}
+#pos-dialog.modifier-dialog .sb-modifier-option[aria-pressed="true"] {
+  border:1.5px solid #2563eb;
+  background:#eff6ff;
+  color:#2563eb;
+}
+#pos-dialog.modifier-dialog .sb-modifier-option:focus-visible,
+#pos-dialog.modifier-dialog .sb-modifier-x:focus-visible {outline:2px solid #2563eb;outline-offset:3px;}
+#pos-dialog.modifier-dialog .pos-dialog-actions {display:grid;grid-template-columns:168px minmax(0,1fr);gap:11px;margin-top:77px;}
+#pos-dialog.modifier-dialog #dialog-close,
+#pos-dialog.modifier-dialog #dialog-submit {height:48px;padding:0 12px;border:0;border-radius:8px;font-size:14px;font-weight:600;}
+#pos-dialog.modifier-dialog #dialog-close {background:#f8fafc;color:#0f172a;}
+#pos-dialog.modifier-dialog #dialog-submit {background:#2563eb;color:#fff;}
+#pos-dialog.modifier-dialog #dialog-message:not(:empty) {margin:12px 12px 0;font-size:12px;color:#b91c1c;}
+#pos-dialog.modifier-dialog:has(#dialog-message:not(:empty)) .pos-dialog-actions {margin-top:32px;}
+@media(max-width:600px), (max-height:450px) {
+  #pos-dialog.modifier-dialog {min-height:0;padding:54px 20px 24px;}
+  #pos-dialog.modifier-dialog #dialog-title {font-size:20px;line-height:1.3;margin:0 0 18px;}
+  #pos-dialog.modifier-dialog .sb-modifier-x {top:14px;right:16px;}
+  #pos-dialog.modifier-dialog .sb-modifier-options {padding:0;}
+  #pos-dialog.modifier-dialog .sb-modifier-row {gap:8px;}
+  #pos-dialog.modifier-dialog .sb-modifier-option {min-height:34px;height:auto;padding:7px 3px;}
+  #pos-dialog.modifier-dialog .pos-dialog-actions {grid-template-columns:1fr 2fr;margin-top:32px;}
+}
+
+
+/* ===== V6: Riwayat Shift (scoped to .riwayat-page) ===== */
+/* V6: Riwayat Shift only. Loaded last on riwayat-shift.html. */
+.riwayat-page #workspace { display:flex; height:100dvh; min-height:0; overflow:hidden; }
+.riwayat-page #workspace .sidebar { width:208px; flex:0 0 208px; display:flex; flex-direction:column; padding:30px 16px 24px; overflow:auto; }
+.riwayat-page #workspace .sidebar-logo { width:152px; height:auto; margin-left:8px; }
+.riwayat-page #workspace .workspace-tag { display:block; }
+.riwayat-page #workspace .sidebar-label { display:block; }
+.riwayat-page #workspace .sidebar-nav { flex-direction:column; gap:12px; }
+.riwayat-page #workspace .sidebar-bottom { display:block; padding-top:24px; margin-top:auto; }
+.riwayat-page #workspace .profile-box { padding:14px 13px; margin-bottom:12px; }
+.riwayat-page #workspace .kasir-main { flex:1; min-width:0; min-height:0; overflow:hidden; display:flex; flex-direction:column; }
+.riwayat-page #workspace .topbar { flex:none; height:80px; padding:0 24px; gap:12px; }
+.riwayat-page #workspace .shift-pill { height:auto; line-height:1.5; min-height:32px; display:flex; align-items:center; padding:7px 12px; background:#eff6ff; color:#2563eb; border-radius:8px; }
+.riwayat-page #workspace .riwayat-content { flex:1; min-height:0; min-width:0; padding:24px; overflow:auto; background:#f8fafc; }
+.riwayat-page .riw-head { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; }
+.riwayat-page .page-title { font-size:24px; line-height:1.25; font-weight:700; color:#0f172a; }
+.riwayat-page .page-sub { font-size:14px; color:#64748b; margin-top:8px; }
+.riwayat-page .riw-head-actions { display:flex; align-items:flex-end; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.riwayat-page .riw-shift-picker { display:grid; gap:3px; min-width:0; }
+.riwayat-page .riw-shift-picker label { font-size:10px; color:#64748b; line-height:1.2; }
+.riwayat-page #shift-filter { height:32px; width:174px; max-width:100%; border:1px solid #e2e8f0; background:#fff; border-radius:6px; color:#475569; font:12px Inter,sans-serif; padding:4px 6px; }
+.riwayat-page .riw-refresh { display:grid; place-items:center; background:#fff; color:#64748b; border:1px solid #e2e8f0; border-radius:8px; width:36px; height:44px; font-size:19px; }
+.riwayat-page .riw-refresh i { display:none; } /* simple text icon works offline */
+.riwayat-page .btn-ghost { width:196px; height:44px; margin:0; border:1px solid #e2e8f0; outline:0; background:#fff; border-radius:8px; color:#0f172a; font-size:14px; font-weight:600; }
+.riwayat-page #history-message { font-size:12px; color:#b91c1c; margin:10px 0 0; }
+.riwayat-page #history-message:empty { display:none; }
+.riwayat-page .riw-cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:25px; margin-top:34px; }
+.riwayat-page .riw-card { display:flex; flex-direction:column; height:auto; min-height:132px; padding:20px; gap:0; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.04); min-width:0; }
+.riwayat-page .riw-card-label { font-size:14px; line-height:20px; color:#64748b; font-weight:400; }
+.riwayat-page .riw-card-value { font-size:28px; font-weight:700; line-height:1.25; color:#0f172a; margin-top:7px; overflow-wrap:anywhere; }
+.riwayat-page .riw-card-note { margin-top:auto; padding-top:12px; font-size:12px; line-height:1.45; color:#047857; font-weight:500; overflow-wrap:anywhere; }
+.riwayat-page .riw-table-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; margin-top:38px; }
+.riwayat-page .riw-title { margin:0; font-size:20px; font-weight:600; color:#0f172a; }
+.riwayat-page .riw-scope { font-size:11px; color:#64748b; }
+.riwayat-page #history-table-wrap { overflow-x:auto; margin-top:16px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+.riwayat-page #workspace .riw-table { min-width:690px; margin:0; border:0; border-radius:0; box-shadow:none; overflow:visible; }
+.riwayat-page #workspace .riw-row { display:grid; grid-template-columns: 2.25fr 1.35fr .85fr 1.65fr 1.4fr 1.3fr; gap:12px; align-items:center; height:auto; min-height:56px; padding:10px 20px; border-bottom:1px solid #e2e8f0; background:#fff; font-size:14px; line-height:1.4; }
+.riwayat-page #workspace .riw-thead { min-height:48px; background:#f1f5f9; font-size:12px; font-weight:600; color:#64748b; border:0; }
+.riwayat-page #workspace .riw-thead,.riwayat-page #workspace .riw-body { min-width:0; }
+.riwayat-page .riw-row > * { min-width:0; overflow-wrap:anywhere; }
+.riwayat-page .riw-body { min-height:280px; }
+.riwayat-page #workspace .riw-body .riw-row:last-child { border-bottom:0; }
+.riwayat-page .riw-date { display:block; font-size:11px; color:#64748b; }
+.riwayat-page .riw-lunas { color:#047857; }
+.riwayat-page .riw-pending { color:#92400e; }
+.riwayat-page .riw-batal { color:#b91c1c; }
+.riwayat-page .link-cetak { border:0; background:none; color:#2563eb; padding:0; text-align:left; justify-self:start; font-size:14px; line-height:1.4; font-weight:400; }
+.riwayat-page .link-cetak:hover { text-decoration:underline; }
+.riwayat-page .riw-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:10px; padding:0 8px 0 20px; color:#64748b; font-size:12px; }
+.riwayat-page .pager-btns { display:flex; gap:12px; }
+.riwayat-page .pager-btns button { width:56px; height:44px; border:1px solid #e2e8f0; outline:0; border-radius:8px; background:#fff; color:#0f172a; font-size:18px; }
+.riwayat-page .pager-btns button:disabled { opacity:.4; }
+.riwayat-page .riw-empty { padding:24px 20px; color:#64748b; font-size:14px; }
+.riwayat-page #pos-dialog .pos-dialog-actions button { min-height:44px; }
+@media (min-width:992px) and (max-width:1200px) { .riwayat-page .riw-head-actions { justify-content:flex-end; } .riwayat-page .riw-cards { gap:16px; } .riwayat-page .riw-card { padding:16px; } .riwayat-page .riw-card-value { font-size:24px; } }
+@media (max-width:991px) { .riwayat-page #workspace { height:auto; min-height:100dvh; overflow:visible; flex-direction:column; } .riwayat-page #workspace .sidebar { width:100%; flex:auto; padding:16px; display:flex; } .riwayat-page #workspace .sidebar-nav { flex-direction:row; flex-wrap:wrap; } .riwayat-page #workspace .workspace-tag,.riwayat-page #workspace .sidebar-label { display:none; } .riwayat-page #workspace .sidebar-bottom { display:flex; align-items:center; justify-content:space-between; padding-top:8px; } .riwayat-page #workspace .profile-box { margin:0; padding:8px; } .riwayat-page #workspace .kasir-main { overflow:visible; } .riwayat-page #workspace .topbar { height:auto; min-height:64px; padding:12px 16px; flex-wrap:wrap; } .riwayat-page #workspace .riwayat-content { padding:16px; overflow:visible; } .riwayat-page .riw-head { flex-wrap:wrap; } .riwayat-page .riw-head-actions { justify-content:flex-start; } .riwayat-page .riw-cards { gap:12px; } .riwayat-page .riw-card { padding:14px; } .riwayat-page .riw-card-value { font-size:23px; } }
+@media (max-width:600px) { .riwayat-page .riw-cards { grid-template-columns:1fr; margin-top:24px; } .riwayat-page .riw-table-heading { margin-top:28px; } .riwayat-page .riw-pager { padding-left:0; } .riwayat-page .btn-ghost { width:auto; padding:0 12px; } }
+@media print { .riwayat-page.printing-receipt #print-receipt { width:80mm; margin:0 auto; } .riwayat-page.printing-summary #print-receipt { width:160mm; max-width:100%; margin:0 auto; } .riwayat-page.printing-summary #print-receipt > * { margin:0 0 8px; } }

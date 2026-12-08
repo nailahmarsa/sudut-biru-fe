@@ -1,361 +1,167 @@
-// js/kasir/kasir.js
-// Logika halaman kasir: tambah menu ke keranjang, ubah jumlah, filter kategori, dan cari menu.
-
-document.addEventListener('DOMContentLoaded', function () {
-
-  // ---------- Alat bantu ----------
-  const rupiah = (n) => 'Rp ' + n.toLocaleString('id-ID');
-  const ambilAngka = (teks) => Number(teks.replace(/\D/g, '')); // "Rp 28.000" -> 28000
-
-  // ---------- Elemen halaman ----------
-  const katalog = document.querySelector('.catalog-scroll');
-  const kolomMenu = katalog.querySelectorAll('.col');
-  const kolomCari = document.getElementById('cariMenu');
-  const tombolHapusCari = document.querySelector('.search-clear');
-  const tombolFilter = document.querySelectorAll('.filter-btn');
-  const jumlahMenu = document.querySelector('.list-head-count');
-  const daftarPesanan = document.querySelector('.order-items');
-  const subtotalEl = document.getElementById('subtotal');
-  const totalEl = document.getElementById('total');
-  const tombolBayar = document.getElementById('btnBayar');
-  const tombolReset = document.querySelector('.order-reset');
-
-  // ---------- Data ----------
-  let keranjang = [];          // isinya: { nama, harga, jumlah }
-  let kategoriAktif = 'semua'; // semua | coffee | non-coffee | bakery
-
-  // Tanggal di top bar mengikuti hari ini
-  document.querySelector('.topbar-date').textContent =
-    new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-
-  // Pesan kalau hasil pencarian kosong
-  const pesanKosong = document.createElement('p');
-  pesanKosong.className = 'catalog-empty';
-  pesanKosong.textContent = 'Menu tidak ditemukan. Coba kata kunci lain.';
-  pesanKosong.hidden = true;
-  katalog.appendChild(pesanKosong);
-
-  // ---------- Keranjang ----------
-  function tambahKeKeranjang(nama, harga) {
-    const ada = keranjang.find((item) => item.nama === nama);
-    if (ada) {
-      ada.jumlah += 1;
-    } else {
-      keranjang.push({
-        nama: nama,
-        harga: harga,
-        jumlah: 1,
-        catatan: { gula: 'Normal Sugar', es: 'Normal Ice' }
-      });
-    }
-    tampilkanKeranjang();
+(async () => {
+  'use strict';
+  const {$,request,session,money,node,flag}=POS;
+  let shiftFresh=false, menusFresh=false, pendingFresh=false;
+  let menus=[],cart=[],total=0,shift=null,pending=[],busy=false,refreshing=false,timer,category='semua',mode='',current=null,uncertainCheckout=false,stopped=false;
+  const dialog=$('pos-dialog'),content=$('dialog-content');
+  function message(text){$('pos-message').textContent=text;}
+  function locked(){return busy||refreshing||!shiftFresh||!menusFresh||!pendingFresh||!shift?.can_transact||pending.length>0||uncertainCheckout;}
+  function buttons(){
+    $('start-shift').disabled=busy||refreshing||!shiftFresh||!shift?.can_start_shift;
+    $('end-shift').disabled=busy||refreshing||!shiftFresh||!pendingFresh||!shift?.has_active_shift||pending.length>0||cart.length>0||uncertainCheckout;
+    $('btnBayar').disabled=locked()||!cart.length;
+    $('dialog-submit').disabled=busy;$('dialog-close').disabled=busy;
+    dialog.querySelectorAll('.sb-modifier-option,.sb-modifier-x').forEach(b=>b.disabled=busy);
+    document.querySelector('.order-reset').disabled=locked()||!cart.length;
+    document.querySelectorAll('.btn-add,.order-ctrl button').forEach(b=>b.disabled=locked()||b.dataset.unavailable==='true');
   }
-
-  function ubahJumlah(index, perubahan) {
-    keranjang[index].jumlah += perubahan;
-    if (keranjang[index].jumlah <= 0) {
-      keranjang.splice(index, 1); // jumlah 0 = hapus dari keranjang
-    }
-    tampilkanKeranjang();
+  function showDialog(title,submit,onSubmit,closeText='Tutup'){
+    dialog.classList.remove('receipt-dialog','modifier-dialog');$('dialog-title').textContent=title;content.replaceChildren();$('dialog-message').textContent='';
+    $('dialog-submit').hidden=!submit;$('dialog-submit').textContent=submit||'';$('dialog-submit').onclick=onSubmit;
+    $('dialog-close').textContent=closeText;if(!dialog.open)dialog.showModal();buttons();
   }
-
-  function tampilkanKeranjang() {
-    if (keranjang.length === 0) {
-      daftarPesanan.innerHTML =
-        '<p class="order-empty">Belum ada pesanan. Ketuk menu untuk menambahkan.</p>';
-    } else {
-      daftarPesanan.innerHTML = keranjang.map((item, i) => `
-        <div class="order-item" data-index="${i}">
-          <div class="order-item-name">${item.nama}</div>
-          <div class="order-item-row">
-            <span class="order-item-price">${rupiah(item.harga)}</span>
-            <div class="order-ctrl">
-              <button type="button" class="qty-btn minus" aria-label="Kurangi">−</button>
-              <span class="qty">${item.jumlah}</span>
-              <button type="button" class="qty-btn plus" aria-label="Tambah">+</button>
-              <button type="button" class="edit-btn" aria-label="Ubah pesanan"><i class="bi bi-pencil"></i></button>
-            </div>
-          </div>
-        </div>`).join('');
-    }
-
-    // Harga sudah termasuk pajak, jadi subtotal = total
-    const total = keranjang.reduce((jml, item) => jml + item.harga * item.jumlah, 0);
-    subtotalEl.textContent = rupiah(total);
-    totalEl.textContent = rupiah(total);
-    tombolBayar.disabled = keranjang.length === 0;
+  function field(label,type,id,value='') {const input=node(type==='select'?'select':'input');input.id=id;input.className='form-control';if(type!=='select')input.type=type;input.value=value;const l=node('label',label);l.htmlFor=id;content.append(l,input);return input;}
+  $('dialog-close').onclick=()=>{if(!busy)dialog.close();};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+  async function action(work){if(busy||refreshing)return;busy=true;buttons();try{await work();}catch(error){(dialog.open?$('dialog-message'):$('pos-message')).textContent=error.message;}finally{busy=false;buttons();}}
+  function payload(items){return items.map(i=>({menu_id:i.menu_id,qty:i.qty,sugar_level:i.sugar_level,ice_level:i.ice_level,catatan_barista:i.catatan_barista||''}));}
+  async function validate(candidate){
+    const data=await request('/transactions/validate-cart.php',{items:payload(candidate)});
+    if(data?.valid!==true||!Array.isArray(data.items)||!Number.isFinite(data.total_harga))throw new Error('Respons validasi keranjang tidak sesuai.');
+    cart=data.items;total=data.total_harga;renderCart();
   }
-
-  // ---------- Filter dan pencarian ----------
-  function terapkanFilter() {
-    const kata = kolomCari.value.trim().toLowerCase();
-    let terlihat = 0;
-
-    kolomMenu.forEach(function (kolom) {
-      const cocokKategori = kategoriAktif === 'semua' || kolom.dataset.kategori === kategoriAktif;
-      const cocokKata = kolom.textContent.toLowerCase().includes(kata);
-      const tampil = cocokKategori && cocokKata;
-      kolom.classList.toggle('d-none', !tampil);
-      if (tampil) terlihat++;
-    });
-
-    jumlahMenu.textContent = terlihat + ' menu';
-    pesanKosong.hidden = terlihat > 0;
+  function renderCart(){const el=document.querySelector('.order-items');el.replaceChildren();
+    if(!cart.length)el.append(node('p','Belum ada pesanan. Ketuk menu untuk menambahkan.','order-empty'));
+    cart.forEach((item,index)=>{const row=node('div',undefined,'order-item');row.append(node('div',item.nama_menu,'order-item-name'));
+      row.append(node('small',[item.sugar_level&&`Gula ${item.sugar_level}`,item.ice_level&&`Es ${item.ice_level}`,item.catatan_barista].filter(Boolean).join(' · ')));
+      const bottom=node('div',undefined,'order-item-row'),ctrl=node('div',undefined,'order-ctrl');bottom.append(node('span',money(item.subtotal),'order-item-price'));
+      for(const [label,handler] of [['−',()=>changeQty(index,-1)],[String(item.qty),null],['+',()=>changeQty(index,1)],['Edit',()=>editItem(index)]]){const b=node(handler?'button':'span',label,handler?(label==='Edit'?'edit-btn':`qty-btn ${label==='+'?'plus':'minus'}`):'qty');if(handler){b.type='button';b.onclick=handler;}ctrl.append(b);}
+      bottom.append(ctrl);row.append(bottom);el.append(row);
+    });$('subtotal').textContent=money(total);$('total').textContent=money(total);buttons();
   }
-
-  // ---------- Klik-klik ----------
-  // Klik kartu menu (atau tombol +) untuk menambah ke keranjang
-  katalog.addEventListener('click', function (e) {
-    const kartu = e.target.closest('.menu-card');
-    if (!kartu || kartu.classList.contains('habis')) return;
-    const nama = kartu.querySelector('.menu-name').textContent.trim();
-    const harga = ambilAngka(kartu.querySelector('.menu-price').textContent);
-    tambahKeKeranjang(nama, harga);
-  });
-
-  // Tombol + dan − di daftar pesanan
-  daftarPesanan.addEventListener('click', function (e) {
-    const baris = e.target.closest('.order-item');
-    if (!baris) return;
-    const index = Number(baris.dataset.index);
-    if (e.target.closest('.plus')) ubahJumlah(index, 1);
-    if (e.target.closest('.minus')) ubahJumlah(index, -1);
-    if (e.target.closest('.edit-btn')) bukaCatatan(index); // tombol pensil
-  });
-
-  tombolReset.addEventListener('click', function () {
-    keranjang = [];
-    tampilkanKeranjang();
-  });
-
-  tombolBayar.addEventListener('click', bukaPembayaran);
-
-  // Filter kategori
-  tombolFilter.forEach(function (tombol) {
-    tombol.addEventListener('click', function () {
-      tombolFilter.forEach((t) => t.classList.remove('active'));
-      tombol.classList.add('active');
-      kategoriAktif = tombol.dataset.kategori;
-      terapkanFilter();
-    });
-  });
-
-  // Cari menu
-  kolomCari.addEventListener('input', terapkanFilter);
-  tombolHapusCari.addEventListener('click', function () {
-    kolomCari.value = '';
-    terapkanFilter();
-    kolomCari.focus();
-  });
-
-  // ---------- Popup catatan khusus (custom menu) ----------
-  const modalCatatanEl = document.getElementById('modalCatatan');
-  const modalCatatan = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalCatatanEl) : null;
-  let indexDiedit = null;                  // item keranjang yang sedang diubah catatannya
-  let pilihan = { gula: '', es: '' };      // pilihan sementara di dalam popup
-
-  function tandaiPilihan() {
-    modalCatatanEl.querySelectorAll('.opsi-btn').forEach(function (tombol) {
-      const grup = tombol.closest('.opsi-grup').dataset.grup;
-      const dipilih = pilihan[grup] === tombol.dataset.nilai;
-      tombol.classList.toggle('selected', dipilih);
-      tombol.setAttribute('aria-pressed', dipilih);
-    });
+  function renderMenus(){const grid=$('menu-grid');grid.replaceChildren();const query=$('cariMenu').value.trim().toLowerCase();
+    const list=menus.slice().sort((a,b)=>Number(flag(b.is_favorit))-Number(flag(a.is_favorit))||String(a.kode_menu).localeCompare(String(b.kode_menu),undefined,{numeric:true})).filter(m=>(category==='semua'||m.kategori.toLowerCase()===category)&&(`${m.nama_menu} ${m.kode_menu}`).toLowerCase().includes(query));document.querySelector('.list-head-count').textContent=`${list.length} menu`;
+    if(!list.length)grid.append(node('p','Tidak ada menu yang cocok.','catalog-empty'));
+    list.forEach(m=>{const col=node('div',undefined,'col'),article=node('article',undefined,'menu-card');const available=flag(m.available)&&flag(m.is_active);
+      article.classList.toggle('stock-unavailable',menusFresh&&!available);
+      article.append(node('span',!menusFresh?'Stok belum terverifikasi':!available?'Stok/SOP habis':m.status_bahan==='modifier_required'?'Atur gula/es':m.kategori==='Bakery'&&Number.isFinite(Number(m.max_qty))?`${m.max_qty} pcs`:'Tersedia','status-badge '+(available?'ok':'out')));
+      const localPhotos={'BR-001':'capuccino.png','BR-002':'americano.png','BR-003':'cafe-latte.png','BR-004':'matcha.png','BR-005':'croisant.png','BR-006':'chocolate.png'};const fallback=localPhotos[m.kode_menu]?'../assets/img/'+localPhotos[m.kode_menu]:'';const url=POS.imageURL(m.foto)||fallback;if(url){const img=node('img');img.src=url;img.alt=m.nama_menu;img.loading='lazy';img.onerror=()=>{if(fallback&&!img.src.endsWith('/'+localPhotos[m.kode_menu])){img.src=fallback;}else img.replaceWith(node('div','Tanpa foto','menu-placeholder'));};article.append(img);}else article.append(node('div','Tanpa foto','menu-placeholder'));
+      const body=node('div',undefined,'menu-card-body');body.append(node('h3',m.nama_menu,'menu-name'),node('p',m.kategori+(menusFresh?(available?(m.kategori==='Bakery'?' · Stok '+m.max_qty+' pcs':m.status_bahan==='modifier_required'?' · Atur gula/es':' · Bahan siap'):' · Stok/SOP tidak tersedia'):''),'menu-meta'));
+      const foot=node('div',undefined,'menu-foot'),add=node('button','+','btn-add');add.type='button';add.setAttribute('aria-label','Tambah '+m.nama_menu);add.dataset.unavailable=String(!available);add.onclick=()=>addMenu(m);
+      foot.append(node('span',money(m.harga),'menu-price'),add);body.append(foot);article.append(body);col.append(article);grid.append(col);
+    });buttons();
   }
-
-  function bukaCatatan(index) {
-    if (!modalCatatan) return; // JavaScript Bootstrap belum termuat (cek koneksi internet)
-    indexDiedit = index;
-    pilihan = Object.assign({}, keranjang[index].catatan);
-    tandaiPilihan();
-    modalCatatan.show();
+  function addMenu(menu){if(locked())return;const item={menu_id:menu.id,qty:1,sugar_level:menu.kategori==='Bakery'?null:'normal',ice_level:menu.kategori==='Bakery'?null:'normal',catatan_barista:''};
+    if(menu.kategori!=='Bakery'){editItem(null,item,menu.nama_menu);return;}
+    action(async()=>{const candidate=structuredClone(cart),same=candidate.find(i=>i.menu_id===item.menu_id&&i.sugar_level===item.sugar_level&&i.ice_level===item.ice_level&&!i.catatan_barista);if(same)same.qty++;else candidate.push(item);await validate(candidate);message('Keranjang diperiksa oleh server.');});
   }
-
-  // Klik salah satu pilihan (satu pilihan per baris)
-  modalCatatanEl.addEventListener('click', function (e) {
-    const tombol = e.target.closest('.opsi-btn');
-    if (!tombol) return;
-    pilihan[tombol.closest('.opsi-grup').dataset.grup] = tombol.dataset.nilai;
-    tandaiPilihan();
-  });
-
-  document.getElementById('btnSimpanCatatan').addEventListener('click', function () {
-    if (indexDiedit !== null && keranjang[indexDiedit]) {
-      keranjang[indexDiedit].catatan = Object.assign({}, pilihan);
-    }
-    modalCatatan.hide();
-  });
-
-  // ---------- Popup pembayaran (QRIS / Tunai) ----------
-  const modalBayarEl = document.getElementById('modalBayar');
-  const modalBayar = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalBayarEl) : null;
-  const tabBayar = modalBayarEl.querySelectorAll('.pay-tab');
-  const paneQris = document.getElementById('paneQris');
-  const paneTunai = document.getElementById('paneTunai');
-  const kolomUang = document.getElementById('uangDiterima');
-  const wadahOpsiUang = document.getElementById('opsiUang');
-  const kotakKembalian = document.getElementById('kotakKembalian');
-  const tombolProses = document.getElementById('btnProsesBayar');
-  let metode = 'qris';   // qris | tunai
-  let totalBayar = 0;
-
-  const hitungTotal = () => keranjang.reduce((jml, item) => jml + item.harga * item.jumlah, 0);
-  const uangDiterima = () => Number(kolomUang.value.replace(/\D/g, ''));
-
-  // Dua tombol uang cepat selain uang pas, dibulatkan ke atas (contoh total 78.000 -> 80.000 dan 100.000)
-  function buatOpsiUang(total) {
-    const hasil = [];
-    [10000, 50000, 100000].forEach(function (k) {
-      const n = Math.ceil(total / k) * k;
-      if (n > total && !hasil.includes(n)) hasil.push(n);
-    });
-    let n = total;
-    while (hasil.length < 2) {
-      n += 50000;
-      if (!hasil.includes(n)) hasil.push(n);
-    }
-    return hasil.slice(0, 2);
-  }
-
-  function isiOpsiUang() {
-    const daftar = [totalBayar].concat(buatOpsiUang(totalBayar));
-    wadahOpsiUang.innerHTML = daftar.map(function (nilai, i) {
-      const teks = i === 0 ? 'Uang Pas (' + rupiah(nilai) + ')' : rupiah(nilai);
-      return '<button type="button" data-nilai="' + nilai + '">' + teks + '</button>';
-    }).join('');
-  }
-
-  function perbaruiTunai() {
-    const diterima = uangDiterima();
-    const selisih = diterima - totalBayar;
-    const cukup = selisih >= 0;
-
-    kotakKembalian.classList.toggle('kurang', !cukup);
-    document.getElementById('labelKembalian').textContent = cukup ? 'Kembalian Pelanggan' : 'Uang belum cukup, kurang';
-    document.getElementById('nilaiKembalian').textContent = rupiah(Math.abs(selisih));
-    document.getElementById('sumTagihan').textContent = rupiah(totalBayar);
-    document.getElementById('sumDiterima').textContent = rupiah(diterima);
-    document.getElementById('sumKembalian').textContent = rupiah(cukup ? selisih : 0);
-
-    wadahOpsiUang.querySelectorAll('button').forEach(function (tombol) {
-      tombol.classList.toggle('selected', Number(tombol.dataset.nilai) === diterima);
-    });
-    if (metode === 'tunai') tombolProses.disabled = !cukup;
-  }
-
-  function pilihMetode(nama) {
-    metode = nama;
-    tabBayar.forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === nama));
-    paneQris.hidden = nama !== 'qris';
-    paneTunai.hidden = nama !== 'tunai';
-    if (nama === 'qris') {
-      tombolProses.textContent = 'Simulasikan pembayaran berhasil';
-      tombolProses.disabled = false;
-    } else {
-      tombolProses.textContent = 'Selesaikan Pembayaran Tunai';
-      perbaruiTunai();
-    }
-  }
-
-  function bukaPembayaran() {
-    if (keranjang.length === 0) return;
-    if (!modalBayar) {
-      alert('Popup belum termuat. Cek koneksi internet, lalu refresh halaman.');
+  function changeQty(index,delta){if(locked())return;action(async()=>{const c=structuredClone(cart);c[index].qty+=delta;await validate(c.filter(i=>i.qty>0));});}
+  function editItem(index,draft=null,name='') {
+    if(locked())return;
+    const item=draft||cart[index];
+    if(!item)return;
+    mode='modifier';
+    // Bakery does not support sugar/ice; preserve its existing editor.
+    if(item.sugar_level===null){
+      showDialog('Custom '+(name||item.nama_menu),'Simpan',()=>action(async()=>{
+        const next={...item,qty:Number($('item-qty').value),catatan_barista:$('item-note').value.trim()};
+        if(!Number.isInteger(next.qty)||next.qty<1||next.qty>999)throw new Error('Jumlah harus 1–999.');
+        const c=structuredClone(cart);if(index===null)c.push(next);else c[index]=next;await validate(c);dialog.close();
+      }));
+      const qty=field('Jumlah','number','item-qty',item.qty);qty.min=1;qty.max=999;
+      const note=field('Catatan barista (opsional)','text','item-note',item.catatan_barista||'');note.maxLength=64;
       return;
     }
-    totalBayar = hitungTotal();
-    document.getElementById('payTotal').textContent = totalBayar.toLocaleString('id-ID');
-    isiOpsiUang();
-    kolomUang.value = totalBayar.toLocaleString('id-ID'); // awal: uang pas
-    pilihMetode('qris');
-    modalBayar.show();
+    // Figma: two rows of three options, without quantity or text fields.
+    // Keep existing quantity and any saved text note unchanged.
+    const values=['no','less','normal'];
+    const selected={sugar_level:values.includes(item.sugar_level)?item.sugar_level:'normal',ice_level:values.includes(item.ice_level)?item.ice_level:'normal'};
+    showDialog('Catatan Khusus Untuk Barista','Simpan & kembali',()=>action(async()=>{
+      const next={...item,...selected};
+      const c=structuredClone(cart);if(index===null)c.push(next);else c[index]=next;
+      await validate(c);dialog.close();
+    }),'Batal');
+    dialog.classList.add('modifier-dialog');
+    const close=node('button','×','sb-modifier-x');close.type='button';close.setAttribute('aria-label','Tutup catatan menu');
+    close.onclick=()=>{if(!busy)dialog.close();};content.append(close);
+    const options=node('div',undefined,'sb-modifier-options');
+    for(const [key,groupName,suffix] of [['sugar_level','Pilihan gula','Sugar'],['ice_level','Pilihan es','Ice']]){
+      const row=node('div',undefined,'sb-modifier-row');row.setAttribute('role','group');row.setAttribute('aria-label',groupName);
+      for(const [value,label] of [['no','No'],['less','Less'],['normal','Normal']]){
+        const btn=node('button',label+' '+suffix,'sb-modifier-option');btn.type='button';
+        btn.dataset.value=value;btn.setAttribute('aria-pressed',String(selected[key]===value));
+        btn.onclick=()=>{if(busy)return;selected[key]=value;row.querySelectorAll('.sb-modifier-option').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===value)));};
+        row.append(btn);
+      }
+      options.append(row);
+    }
+    content.append(options);buttons();
+    options.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
   }
-
-  tabBayar.forEach(function (tab) {
-    tab.addEventListener('click', function () { pilihMetode(tab.dataset.tab); });
-  });
-
-  // Ketik uang diterima: otomatis diberi titik ribuan
-  kolomUang.addEventListener('input', function () {
-    const angka = uangDiterima();
-    kolomUang.value = angka ? angka.toLocaleString('id-ID') : '';
-    perbaruiTunai();
-  });
-
-  wadahOpsiUang.addEventListener('click', function (e) {
-    const tombol = e.target.closest('button');
-    if (!tombol) return;
-    kolomUang.value = Number(tombol.dataset.nilai).toLocaleString('id-ID');
-    perbaruiTunai();
-  });
-
-  tombolProses.addEventListener('click', function () {
-    const diterima = metode === 'tunai' ? uangDiterima() : totalBayar;
-    if (diterima < totalBayar) return;
-
-    // Simpan data transaksi untuk struk, lalu kosongkan keranjang
-    const transaksi = {
-      kode: kodePesanan(),
-      metode: metode,
-      items: keranjang.slice(),
-      total: totalBayar,
-      diterima: diterima,
-      kembali: diterima - totalBayar
-    };
-    keranjang = [];
-    tampilkanKeranjang();
-
-    // Tutup popup pembayaran dulu, baru tampilkan struk
-    modalBayarEl.addEventListener('hidden.bs.modal', function () {
-      tampilkanStruk(transaksi);
-    }, { once: true });
-    modalBayar.hide();
-  });
-
-  // ---------- Popup struk ----------
-  const modalStrukEl = document.getElementById('modalStruk');
-  const modalStruk = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalStrukEl) : null;
-  let nomorPesanan = 192; // nomor pesanan aktif: #BR-0192
-  const kodePesanan = () => '#BR-' + String(nomorPesanan).padStart(4, '0');
-
-  function tampilkanStruk(t) {
-    const sekarang = new Date();
-    const tanggal = sekarang.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-    const jam = sekarang.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-    const tunai = t.metode === 'tunai';
-
-    document.getElementById('judulStruk').textContent = tunai ? 'Pembayaran Tunai berhasil' : 'Pembayaran QRIS berhasil';
-    document.getElementById('strukKode').textContent = t.kode;
-    document.getElementById('strukWaktu').textContent = tanggal + ' · ' + jam;
-    document.getElementById('strukKasir').textContent = document.querySelector('.profile-name').textContent.trim();
-    document.getElementById('strukItems').innerHTML = t.items.map((item) => `
-      <div class="struk-baris">
-        <span class="si-nama">${item.nama}</span>
-        <span class="si-qty">${item.jumlah}</span>
-        <span class="si-harga">${rupiah(item.harga)}</span>
-      </div>`).join('');
-    document.getElementById('strukTotal').textContent = t.total.toLocaleString('id-ID');
-    document.getElementById('strukTunai').hidden = !tunai;
-    document.getElementById('strukDiterima').textContent = rupiah(t.diterima);
-    document.getElementById('strukKembalian').textContent = rupiah(t.kembali);
-    document.getElementById('strukStatus').innerHTML =
-      (tunai ? 'TUNAI' : 'QRIS') + ' · LUNAS &nbsp;|&nbsp; Pajak sudah termasuk harga';
-    if (modalStruk) modalStruk.show();
+  function renderShift(){const el=document.querySelector('.shift-pill');el.textContent=!shiftFresh?'Status shift belum terverifikasi':shift?.has_active_shift?`Shift aktif · ${shift.shift.tanggal} ${shift.shift.jam_mulai}`:shift?.outlet_has_active_shift?`Bertugas: ${shift.active_cashier?.name||'kasir lain'}`:'Belum memulai shift';
+    const list=$('pending-list');list.replaceChildren();pending.filter(t=>shift?.can_transact && Number(t.shift_id)===Number(shift.shift?.id)).forEach(t=>{const b=node('button',`Lanjutkan ${t.no_pesanan} · ${money(t.total_harga)}`,'btn btn-outline-primary btn-sm');b.onclick=()=>openPending(t.id);b.disabled=busy;list.append(b);});buttons();
   }
-
-  document.getElementById('btnCetak').addEventListener('click', function () {
-    window.print(); // gaya cetak di kasir.css hanya mencetak bagian struk
-  });
-
-  // "+ Pesanan baru": nomor pesanan naik satu, keranjang sudah kosong
-  document.getElementById('btnPesananBaru').addEventListener('click', function () {
-    nomorPesanan += 1;
-    document.querySelector('.order-id').textContent = kodePesanan() + ' · Pesanan aktif';
-    document.getElementById('subBayar').textContent = 'Pesanan ' + kodePesanan() + ' · Pilih QRIS atau Tunai';
-    modalStruk.hide();
-  });
-
-  // ---------- Tampilan awal ----------
-  terapkanFilter();
-  tampilkanKeranjang();
-});
+  async function pendingTransactions(){let rows=[],page=1,pages=1;do {const d=await request(`/transactions/index.php?status=menunggu_pembayaran&per_page=100&page=${page}`);if(!Array.isArray(d.transactions)||!d.pagination)throw new Error('Daftar transaksi tidak sesuai.');rows.push(...d.transactions);pages=d.pagination.total_pages;page++;}while(page<=pages);return rows;}
+  async function refreshData(){
+    await session('kasir');
+    const [sr,mr,pr]=await Promise.allSettled([request('/shifts/current.php'),request('/menus/index.php'),pendingTransactions()]);
+    const errors=[];
+    shiftFresh=sr.status==='fulfilled' && typeof sr.value?.can_transact==='boolean';
+    if(shiftFresh) shift=sr.value; else errors.push('Status shift gagal dimuat: '+(sr.reason?.message||'format tidak sesuai'));
+    menusFresh=mr.status==='fulfilled' && Array.isArray(mr.value?.menus);
+    if(menusFresh) menus=mr.value.menus; else errors.push('Menu gagal dimuat: '+(mr.reason?.message||'format tidak sesuai'));
+    pendingFresh=pr.status==='fulfilled';
+    if(pendingFresh) pending=pr.value.filter(t=>Number(t.shift_id)===Number(shift?.shift?.id)); else errors.push('Transaksi pending gagal dimuat: '+pr.reason?.message);
+    renderShift();renderMenus();
+    if(errors.length) message(errors.join(' | ')+' — Klik Perbarui.');
+    else if(uncertainCheckout) message(pending.length?'Periksa transaksi pending sebelum melanjutkan.':'Hasil checkout belum pasti. Periksa riwayat sebelum memuat ulang.');
+    else if(pending.length) message('Shift aktif. Selesaikan atau batalkan transaksi pending terlebih dahulu.');
+    else if(shift.can_transact){const count=menus.filter(m=>flag(m.available)&&flag(m.is_active)).length;message(`Shift aktif · ${count}/${menus.length} menu tersedia. Ketersediaan mengikuti stok dan SOP.`);}
+    else message(shift.can_start_shift?'Klik Mulai shift untuk menerima pesanan.':'Kasir lain masih memiliki shift aktif.');
+  }
+  async function refresh(){clearTimeout(timer);if(document.hidden||stopped)return;if(refreshing||busy||dialog.open){timer=setTimeout(refresh,1000);return;}refreshing=true;buttons();
+    try{await refreshData();}catch(error){shiftFresh=menusFresh=pendingFresh=false;renderShift();renderMenus();if(!POS.user)POS.fatal(error);else message(error.message+' Data belum terverifikasi.');}
+    finally{refreshing=false;buttons();if(!stopped&&!document.hidden)timer=setTimeout(refresh,5000);}
+  }
+  $('start-shift').onclick=()=>action(async()=>{try{shift=await request('/shifts/current.php',{});shiftFresh=true;renderShift();await refreshData();}catch(error){shiftFresh=false;renderShift();setTimeout(refresh,0);throw error;}});
+  $('end-shift').onclick=()=>{showDialog('Akhiri shift?','Akhiri shift',()=>action(async()=>{try{const d=await request('/shifts/end.php',{});shift={...d,can_start_shift:true,outlet_has_active_shift:false};shiftFresh=true;renderShift();dialog.close();await refreshData();message('Shift selesai. Omzet '+money(d.summary.total_sales));}catch(error){shiftFresh=false;renderShift();throw error;}finally{setTimeout(refresh,0);}}));content.append(node('p','Pastikan semua transaksi sudah dibayar atau dibatalkan. Logout sendiri tidak mengakhiri shift.'));};
+  document.querySelector('.order-reset').onclick=()=>{if(locked())return;action(async()=>validate([]));};
+  $('btnBayar').onclick=()=>{if(locked()||!cart.length)return;mode='checkout';showDialog('Pilih pembayaran','Buat pesanan',()=>action(async()=>{
+    const method=content.querySelector('input[name=payment-method]:checked')?.value;if(!method)throw new Error('Pilih metode pembayaran.');try {const data=await request('/transactions/checkout.php',{metode_bayar:method,items:payload(cart)});if(!data?.transaction?.id) {uncertainCheckout=true;const e=new Error('Nomor transaksi belum diterima. Periksa transaksi pending.');e.uncertain=true;throw e;}current=data.transaction;cart=[];total=0;pending.push(current);renderCart();renderShift();showPayment(current);}
+    catch(error){if(error.uncertain){uncertainCheckout=true;dialog.close();message(error.message+' Gunakan Perbarui untuk mencari transaksi pending; jangan checkout ulang.');setTimeout(refresh,0);}throw error;}
+  }));content.append(node('p','Total pembayaran','payment-caption'),node('p',money(total),'payment-total'));const choices=node('div',undefined,'payment-choices');for(const [value,title,desc,icon] of [['Tunai','Tunai','Bayar dengan uang tunai','bi-cash-stack'],['QRIS','QRIS','Simulasi pembayaran digital','bi-qr-code']]){const label=node('label',undefined,'payment-choice');const radio=node('input');radio.type='radio';radio.name='payment-method';radio.value=value;radio.checked=value==='Tunai';const mark=node('i',undefined,'bi '+icon);mark.setAttribute('aria-hidden','true');const info=node('span');info.append(node('strong',title),node('small',desc));label.append(radio,mark,info);choices.append(label);}content.append(choices,node('p','QRIS adalah simulasi, bukan pembayaran nyata.','text-secondary small'));};
+  async function openPending(id){if(busy)return;await action(async()=>{const d=await request('/transactions/detail.php?transaction_id='+encodeURIComponent(id));current=d.transaction;if(current.status==='lunas')showReceipt(current);else if(current.status==='menunggu_pembayaran')showPayment(current);else {message('Transaksi sudah dibatalkan.');setTimeout(refresh,0);}});}
+  function showPayment(t){current=t;cart=[];total=0;renderCart();mode='payment';showDialog('Pembayaran '+t.no_pesanan,t.metode_bayar==='QRIS'?'Konfirmasi simulasi QRIS':'Konfirmasi pembayaran',()=>action(async()=>{
+    const body={transaction_id:t.id};if(t.metode_bayar==='Tunai'){body.uang_diterima=Number($('cash-received').value);if(!Number.isSafeInteger(body.uang_diterima)||body.uang_diterima<t.total_harga)throw new Error('Uang diterima harus cukup dan berupa rupiah bulat.');}
+    try {const result=await request('/transactions/confirm-payment.php',body);if(result?.transaction?.status!=='lunas')throw new Error('Status pembayaran belum lunas.');pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;
+      try {const detail=await request('/transactions/detail.php?transaction_id='+t.id);showReceipt(detail.transaction);}catch(error){showPaidWithoutReceipt(t.id,error);}
+      setTimeout(refresh,0);
+    }catch(error){if(error.uncertain){try{const d=await request('/transactions/detail.php?transaction_id='+t.id);if(d.transaction.status==='lunas'){pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;showReceipt(d.transaction);setTimeout(refresh,0);return;}}catch{}}
+      throw error;}
+  }),'Tutup (pesanan tetap pending)');
+    content.append(node('p','Total pembayaran · '+t.metode_bayar,'payment-caption'),node('p',money(t.total_harga),'payment-total'));
+    if(t.metode_bayar==='Tunai'){const input=field('Uang diterima (Rp)','number','cash-received');input.min=t.total_harga;input.step=1;const quick=node('div',undefined,'cash-quick');for(const amount of [...new Set([t.total_harga,Math.ceil(t.total_harga/10000)*10000,Math.ceil(t.total_harga/50000)*50000,Math.ceil(t.total_harga/100000)*100000])]){const b=node('button',amount===t.total_harga?'Uang pas':money(amount),'btn btn-outline-primary btn-sm');b.type='button';b.onclick=()=>{input.value=amount;input.dispatchEvent(new Event('input'));};quick.append(b);}content.append(quick);const change=node('p','Kembalian akan dihitung server.');input.oninput=()=>change.textContent=Number(input.value)>=t.total_harga?'Perkiraan kembalian '+money(Number(input.value)-t.total_harga):'Uang belum cukup.';content.append(change);}
+    else {const qr=node('div',undefined,'qris-panel');const img=node('img');img.src='../assets/img/qris-demo.svg';img.alt='QR simulasi Sudut Biru, bukan QR pembayaran';qr.append(node('strong','QRIS · SIMULASI'),img,node('small','Tidak dapat digunakan untuk pembayaran nyata.'));content.append(qr,node('p','Konfirmasi hanya setelah simulasi selesai. Transaksi akan tercatat lunas dan stok berkurang.','payment-caption'));}
+    const cancel=node('button','Batalkan transaksi','btn btn-outline-danger mt-3');cancel.onclick=()=>{if(busy)return;showDialog('Batalkan '+t.no_pesanan+'?','Ya, batalkan',()=>action(async()=>{await request('/transactions/cancel.php',{transaction_id:t.id});pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;dialog.close();message('Transaksi dibatalkan.');setTimeout(refresh,0);}));content.append(node('p','Transaksi belum dibayar. Pembatalan tidak mengurangi stok.'));};content.append(cancel);
+  }
+  function showPaidWithoutReceipt(id,error){showDialog('Pembayaran sudah lunas','Muat struk',()=>action(async()=>{const d=await request('/transactions/detail.php?transaction_id='+id);showReceipt(d.transaction);}));content.append(node('p','Jangan bayar ulang. Struk belum termuat: '+error.message));}
+  function renderReceipt(t,target){
+    const card=node('div',undefined,'sb-receipt');
+    const logo=node('img',undefined,'sb-receipt-logo');logo.src='../assets/img/Logo%20plate.svg';logo.alt='Sudut Biru';
+    card.append(logo,node('p',t.outlet||'Pondok Labu','sb-receipt-address'));
+    const meta=node('div',undefined,'sb-receipt-meta');
+    function pair(parent,label,value){const row=node('div',undefined,'sb-receipt-pair');row.append(node('span',label),node('strong',value));parent.append(row);}
+    pair(meta,'Transaksi',t.no_pesanan||'—');pair(meta,'Tanggal',t.paid_at||t.created_at||'—');pair(meta,'Kasir',t.cashier?.name||'—');card.append(meta);
+    const table=node('table',undefined,'sb-receipt-table');const head=table.createTHead().insertRow();for(const label of ['ITEM','QTY','HARGA SATUAN'])head.append(node('th',label));
+    const body=table.createTBody();for(const item of t.items||[]){const row=body.insertRow();const name=row.insertCell();name.textContent=item.nama_menu;const labels={normal:'100%',less:'60%',no:'0%'};const extras=[item.sugar_level&&'Gula '+labels[item.sugar_level],item.ice_level&&'Es '+labels[item.ice_level],item.catatan_barista].filter(Boolean);if(extras.length)name.append(node('small',extras.join(' · ')));row.insertCell().textContent=item.qty;row.insertCell().textContent=money(item.harga_satuan);}
+    card.append(table);const totals=node('div',undefined,'sb-receipt-totals');pair(totals,'TOTAL',money(t.total_harga));card.append(totals);
+    if(t.metode_bayar==='Tunai'){const cash=node('div',undefined,'sb-receipt-meta');pair(cash,'Uang diterima',money(t.uang_diterima));pair(cash,'Kembalian',money(t.kembalian));card.append(cash);}
+    card.append(node('p',`${t.metode_bayar} · LUNAS | Pajak sudah termasuk harga`,'sb-receipt-status'),node('p','Terima kasih telah singgah.','sb-receipt-thanks'),node('p','Temukan Sudut Tenangmu','sb-receipt-address'));target.replaceChildren(card);return logo;
+  }
+  async function printStyledReceipt(t){if(t.status!=='lunas'||!flag(t.can_print_receipt))return;const area=$('print-receipt');const logo=renderReceipt(t,area);try{await logo.decode();}catch{}document.body.classList.add('printing-receipt');area.hidden=false;try{window.print();}finally{area.hidden=true;document.body.classList.remove('printing-receipt');}}
+  function showReceipt(t){if(t.status!=='lunas')throw new Error('Struk hanya tersedia untuk transaksi lunas.');if(uncertainCheckout){cart=[];total=0;renderCart();uncertainCheckout=false;}mode='receipt';showDialog(`Pembayaran ${t.metode_bayar==='QRIS'?'QRIS':'tunai'} berhasil`,flag(t.can_print_receipt)?'Cetak struk':null,()=>printStyledReceipt(t),'+ Pesanan baru');dialog.classList.add('receipt-dialog');content.append(node('p','Transaksi tersimpan. Struk siap dicetak.','sb-receipt-sub'));const wrap=node('div');content.append(wrap);renderReceipt(t,wrap);}
+  $('cariMenu').oninput=renderMenus;document.querySelector('.search-clear').onclick=()=>{$('cariMenu').value='';renderMenus();};
+  document.querySelectorAll('.filter-btn').forEach(b=>b.onclick=()=>{category=b.dataset.kategori;document.querySelectorAll('.filter-btn').forEach(x=>x.classList.toggle('active',x===b));renderMenus();});
+  $('refresh-pos').onclick=refresh;document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)refresh();});
+  window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer);});
+  renderCart();await refresh();
+})();

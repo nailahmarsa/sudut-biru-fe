@@ -2,8 +2,8 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const ZONE = "Asia/Jakarta", POLL = 5000;
-  // Endpoint yang diusulkan untuk BE; belum tersedia di repo saat dashboard dibuat.
-  const DASHBOARD_ENDPOINT = "/admin/dashboard.php";
+  // Dashboard backend: transaksi lunas dan waktu WIB.
+  const DASHBOARD_ENDPOINT = "/dashboard/index.php";
   const dateFormat = options => new Intl.DateTimeFormat("id-ID", { timeZone: ZONE, ...options });
   const longDate = dateFormat({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const shortDate = dateFormat({ day: "numeric", month: "short", year: "numeric" });
@@ -62,10 +62,10 @@
       state.stopped = true; state.user = null; $("admin-app").hidden = true; $("session-panel").hidden = false;
       throw new Error("Akses Admin ditolak.");
     }
-    if (response.status === 404) throw new Error("API dashboard belum tersedia. Menunggu endpoint dari backend.");
+    if (response.status === 404) throw new Error("Endpoint dashboard tidak ditemukan (404): periksa URL backend.");
     let result;
     try { result = await response.json(); } catch { throw new Error("Respons backend belum sesuai format JSON."); }
-    if (!response.ok || result.status !== "success") throw new Error(result.message || "Permintaan data gagal.");
+    if (!response.ok || result.status !== "success") throw new Error(`HTTP ${response.status}: ${result.message || "Permintaan data gagal."}`);
     return result.data;
   }
   function validateData(data, day) {
@@ -139,7 +139,7 @@
     try {
       const session = await request("/auth/check-session.php", { signal: controller.signal });
       if (version !== state.version) return;
-      if (session?.user?.role !== "admin" || session.user.must_change_password) {
+      if (session?.user?.role !== "admin" || [true, 1, "1"].includes(session.user.must_change_password)) {
         state.user = null; state.stopped = true; $("admin-app").hidden = true; $("session-panel").hidden = false;
         throw new Error("Akun harus memiliki akses Admin dan menyelesaikan perubahan sandi awal.");
       }
@@ -176,6 +176,7 @@
     if (document.hidden) { clearTimeout(state.timer); state.controller?.abort(); }
     else { updateClock(); refresh(); }
   });
+  window.addEventListener("focus", () => { if (!document.hidden && !state.stopped) refresh(); });
   window.addEventListener("online", () => { updateClock(); refresh(); });
   window.addEventListener("pagehide", () => { state.stopped = true; clearTimeout(state.timer); state.controller?.abort(); });
   window.addEventListener("pageshow", event => { if (event.persisted) { state.stopped = false; updateClock(); refresh(); } });
