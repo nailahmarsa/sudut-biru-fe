@@ -605,3 +605,38 @@
 @media (max-width:991px) { .riwayat-page #workspace { height:auto; min-height:100dvh; overflow:visible; flex-direction:column; } .riwayat-page #workspace .sidebar { width:100%; flex:auto; padding:16px; display:flex; } .riwayat-page #workspace .sidebar-nav { flex-direction:row; flex-wrap:wrap; } .riwayat-page #workspace .workspace-tag,.riwayat-page #workspace .sidebar-label { display:none; } .riwayat-page #workspace .sidebar-bottom { display:flex; align-items:center; justify-content:space-between; padding-top:8px; } .riwayat-page #workspace .profile-box { margin:0; padding:8px; } .riwayat-page #workspace .kasir-main { overflow:visible; } .riwayat-page #workspace .topbar { height:auto; min-height:64px; padding:12px 16px; flex-wrap:wrap; } .riwayat-page #workspace .riwayat-content { padding:16px; overflow:visible; } .riwayat-page .riw-head { flex-wrap:wrap; } .riwayat-page .riw-head-actions { justify-content:flex-start; } .riwayat-page .riw-cards { gap:12px; } .riwayat-page .riw-card { padding:14px; } .riwayat-page .riw-card-value { font-size:23px; } }
 @media (max-width:600px) { .riwayat-page .riw-cards { grid-template-columns:1fr; margin-top:24px; } .riwayat-page .riw-table-heading { margin-top:28px; } .riwayat-page .riw-pager { padding-left:0; } .riwayat-page .btn-ghost { width:auto; padding:0 12px; } }
 @media print { .riwayat-page.printing-receipt #print-receipt { width:80mm; margin:0 auto; } .riwayat-page.printing-summary #print-receipt { width:160mm; max-width:100%; margin:0 auto; } .riwayat-page.printing-summary #print-receipt > * { margin:0 0 8px; } }
+
+/* V10 — Payment modal only. Existing POS, modifier, receipt and history CSS unchanged. */
+#pos-dialog.payment-dialog {box-sizing:border-box;width:580px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:28px;border:0;border-radius:12px;background:#fff;box-shadow:0 16px 40px rgba(15,23,41,.18);color:#0f172a;font:14px/1.5 Inter,sans-serif;overflow:auto}
+#pos-dialog.payment-dialog::backdrop{background:rgba(15,23,42,.42)}
+#pos-dialog.payment-dialog h2{font-size:24px;line-height:29px;font-weight:700;margin:0;padding-right:36px}
+#pos-dialog.payment-dialog .sb-pay-x{position:absolute;top:22px;right:36px;font:400 28px/1 Inter,sans-serif;background:transparent;color:#64748b;padding:0 4px}
+#pos-dialog.payment-dialog .sb-pay-sub{margin:9px 0 0;color:#64748b;font-size:14px;line-height:21px;overflow-wrap:anywhere}
+#pos-dialog.payment-dialog .pay-total{margin-top:21px;box-sizing:border-box;height:96px}
+#pos-dialog.payment-dialog .pay-total-amount{margin:8px 0 0;font-size:32px;line-height:38px}
+#pos-dialog.payment-dialog .pay-tabs{margin-top:12px;gap:16px}
+#pos-dialog.payment-dialog .pay-pane{margin-top:16px;min-height:0}
+#pos-dialog.payment-dialog .pay-tab:disabled{opacity:.55;cursor:not-allowed}
+#pos-dialog.payment-dialog .pay-tab.active:disabled{opacity:1}
+#pos-dialog.payment-dialog .qr-box{box-sizing:border-box;max-width:100%;aspect-ratio:1;height:auto;padding:10px}
+#pos-dialog.payment-dialog .qr-box img{width:100%;aspect-ratio:1;object-fit:contain;height:auto}
+#pos-dialog.payment-dialog .qr-name{margin:10px 0 0}
+#pos-dialog.payment-dialog .qr-status{max-width:100%;margin:10px auto 0}
+#pos-dialog.payment-dialog .qr-hint{margin:10px 0 0}
+#pos-dialog.payment-dialog .qr-demo{margin:0;line-height:16px}
+#pos-dialog.payment-dialog .cash-label{margin:0 0 0;font-size:13px;line-height:20px}
+#pos-dialog.payment-dialog .cash-input{margin-top:8px;box-sizing:border-box}
+#pos-dialog.payment-dialog .cash-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 0}
+#pos-dialog.payment-dialog .cash-quick button{height:36px;line-height:1.2}
+#pos-dialog.payment-dialog .change-box{box-sizing:border-box;margin-top:12px}
+#pos-dialog.payment-dialog .change-label,#pos-dialog.payment-dialog .change-amount{margin-bottom:0}
+#pos-dialog.payment-dialog .pay-summary{margin-top:12px;box-sizing:border-box}
+#pos-dialog.payment-dialog .pay-summary div{gap:8px;height:auto;min-height:20px}
+#pos-dialog.payment-dialog .pay-summary b{text-align:right;overflow-wrap:anywhere}
+#pos-dialog.payment-dialog #dialog-message:empty{display:none}
+#pos-dialog.payment-dialog #dialog-message:not(:empty){margin:10px 0 0}
+#pos-dialog.payment-dialog .pos-dialog-actions{display:grid;grid-template-columns:140px minmax(0,1fr);gap:16px;margin-top:24px}
+#pos-dialog.payment-dialog .pos-dialog-actions button{min-height:44px;border-radius:8px;font-size:14px;font-weight:600;padding:8px;line-height:1.3}
+#pos-dialog.payment-dialog #dialog-close{background:white;color:#0f172a;border:1px solid #e2e8f0}
+#pos-dialog.payment-dialog #dialog-submit{background:#2563eb;color:white;border:1px solid #2563eb}
+@media(max-width:480px){#pos-dialog.payment-dialog{padding:20px}#pos-dialog.payment-dialog .sb-pay-x{right:20px}#pos-dialog.payment-dialog .pos-dialog-actions{grid-template-columns:1fr 2fr;gap:8px}#pos-dialog.payment-dialog .cash-quick{gap:6px}#pos-dialog.payment-dialog .cash-quick button{padding:4px;height:auto;min-height:36px}#pos-dialog.payment-dialog .pay-summary{padding:12px}#pos-dialog.payment-dialog .pay-total-amount{font-size:28px}}

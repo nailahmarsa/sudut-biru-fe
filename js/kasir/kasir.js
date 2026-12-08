@@ -12,11 +12,12 @@
     $('btnBayar').disabled=locked()||!cart.length;
     $('dialog-submit').disabled=busy;$('dialog-close').disabled=busy;
     dialog.querySelectorAll('.sb-modifier-option,.sb-modifier-x').forEach(b=>b.disabled=busy);
+    dialog.querySelectorAll('.sb-pay-control,.sb-pay-x').forEach(b=>b.disabled=busy||b.dataset.fixed==='true');
     document.querySelector('.order-reset').disabled=locked()||!cart.length;
     document.querySelectorAll('.btn-add,.order-ctrl button').forEach(b=>b.disabled=locked()||b.dataset.unavailable==='true');
   }
   function showDialog(title,submit,onSubmit,closeText='Tutup'){
-    dialog.classList.remove('receipt-dialog','modifier-dialog');$('dialog-title').textContent=title;content.replaceChildren();$('dialog-message').textContent='';
+    dialog.classList.remove('receipt-dialog','modifier-dialog','payment-dialog');$('dialog-close').onclick=()=>{if(!busy)dialog.close();};$('dialog-title').textContent=title;content.replaceChildren();$('dialog-message').textContent='';
     $('dialog-submit').hidden=!submit;$('dialog-submit').textContent=submit||'';$('dialog-submit').onclick=onSubmit;
     $('dialog-close').textContent=closeText;if(!dialog.open)dialog.showModal();buttons();
   }
@@ -125,23 +126,69 @@
   $('start-shift').onclick=()=>action(async()=>{try{shift=await request('/shifts/current.php',{});shiftFresh=true;renderShift();await refreshData();}catch(error){shiftFresh=false;renderShift();setTimeout(refresh,0);throw error;}});
   $('end-shift').onclick=()=>{showDialog('Akhiri shift?','Akhiri shift',()=>action(async()=>{try{const d=await request('/shifts/end.php',{});shift={...d,can_start_shift:true,outlet_has_active_shift:false};shiftFresh=true;renderShift();dialog.close();await refreshData();message('Shift selesai. Omzet '+money(d.summary.total_sales));}catch(error){shiftFresh=false;renderShift();throw error;}finally{setTimeout(refresh,0);}}));content.append(node('p','Pastikan semua transaksi sudah dibayar atau dibatalkan. Logout sendiri tidak mengakhiri shift.'));};
   document.querySelector('.order-reset').onclick=()=>{if(locked())return;action(async()=>validate([]));};
-  $('btnBayar').onclick=()=>{if(locked()||!cart.length)return;mode='checkout';showDialog('Pilih pembayaran','Buat pesanan',()=>action(async()=>{
-    const method=content.querySelector('input[name=payment-method]:checked')?.value;if(!method)throw new Error('Pilih metode pembayaran.');try {const data=await request('/transactions/checkout.php',{metode_bayar:method,items:payload(cart)});if(!data?.transaction?.id) {uncertainCheckout=true;const e=new Error('Nomor transaksi belum diterima. Periksa transaksi pending.');e.uncertain=true;throw e;}current=data.transaction;cart=[];total=0;pending.push(current);renderCart();renderShift();showPayment(current);}
-    catch(error){if(error.uncertain){uncertainCheckout=true;dialog.close();message(error.message+' Gunakan Perbarui untuk mencari transaksi pending; jangan checkout ulang.');setTimeout(refresh,0);}throw error;}
-  }));content.append(node('p','Total pembayaran','payment-caption'),node('p',money(total),'payment-total'));const choices=node('div',undefined,'payment-choices');for(const [value,title,desc,icon] of [['Tunai','Tunai','Bayar dengan uang tunai','bi-cash-stack'],['QRIS','QRIS','Simulasi pembayaran digital','bi-qr-code']]){const label=node('label',undefined,'payment-choice');const radio=node('input');radio.type='radio';radio.name='payment-method';radio.value=value;radio.checked=value==='Tunai';const mark=node('i',undefined,'bi '+icon);mark.setAttribute('aria-hidden','true');const info=node('span');info.append(node('strong',title),node('small',desc));label.append(radio,mark,info);choices.append(label);}content.append(choices,node('p','QRIS adalah simulasi, bukan pembayaran nyata.','text-secondary small'));};
+  // Payment only: select method before creating a pending transaction.
+  $('btnBayar').onclick=()=>{if(locked()||!cart.length)return;showPayment(null);};
   async function openPending(id){if(busy)return;await action(async()=>{const d=await request('/transactions/detail.php?transaction_id='+encodeURIComponent(id));current=d.transaction;if(current.status==='lunas')showReceipt(current);else if(current.status==='menunggu_pembayaran')showPayment(current);else {message('Transaksi sudah dibatalkan.');setTimeout(refresh,0);}});}
-  function showPayment(t){current=t;cart=[];total=0;renderCart();mode='payment';showDialog('Pembayaran '+t.no_pesanan,t.metode_bayar==='QRIS'?'Konfirmasi simulasi QRIS':'Konfirmasi pembayaran',()=>action(async()=>{
-    const body={transaction_id:t.id};if(t.metode_bayar==='Tunai'){body.uang_diterima=Number($('cash-received').value);if(!Number.isSafeInteger(body.uang_diterima)||body.uang_diterima<t.total_harga)throw new Error('Uang diterima harus cukup dan berupa rupiah bulat.');}
+  function showPayment(t,initialCash=''){
+    if(t){current=t;cart=[];total=0;renderCart();}
+    mode=t?'payment':'checkout';
+    const bill=Number(t?t.total_harga:total);let method=t?t.metode_bayar:'QRIS',cash=String(initialCash);
+    const submit=()=>action(async()=>{
+      const received=Number(cash);
+      if(method==='Tunai'&&(!cash||!Number.isSafeInteger(received)||received<bill))throw new Error('Uang diterima harus cukup dan berupa rupiah bulat.');
+      let transaction=t;
+      if(!transaction){
+        try {
+          const data=await request('/transactions/checkout.php',{metode_bayar:method,items:payload(cart)});
+          if(!data?.transaction?.id){const e=new Error('Nomor transaksi belum diterima. Periksa transaksi pending.');e.uncertain=true;throw e;}
+          transaction=data.transaction;current=transaction;cart=[];total=0;pending.push(transaction);renderCart();renderShift();
+        }catch(error){if(error.uncertain){uncertainCheckout=true;dialog.close();message(error.message+' Gunakan Perbarui untuk mencari transaksi pending; jangan checkout ulang.');setTimeout(refresh,0);}throw error;}
+        // Lock the selected method once the server has created the order.
+        showPayment(transaction,cash);
+        if(Number(transaction.total_harga)!==bill)throw new Error('Total berubah. Periksa tagihan sebelum mengonfirmasi pembayaran.');
+      }
+      await confirmPayment(transaction,received);
+    });
+    showDialog('Pilih Pembayaran','Lanjutkan',submit,'Batal');dialog.classList.add('payment-dialog');
+    const x=node('button','×','sb-pay-x');x.type='button';x.setAttribute('aria-label','Tutup pembayaran');x.onclick=()=>{if(!busy)dialog.close();};
+    content.append(x,node('p',t?`Pesanan #${t.no_pesanan} · Metode tersimpan`:'Pesanan baru · Pilih QRIS atau Tunai','sb-pay-sub'));
+    const totalBox=node('div',undefined,'pay-total');totalBox.append(node('p','Total pembayaran','pay-total-label'),node('p',money(bill),'pay-total-amount'));content.append(totalBox);
+    const tabs=node('div',undefined,'pay-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Metode pembayaran');
+    const pane=node('div',undefined,'pay-pane');
+    const tabButtons=[];
+    for(const [value,label] of [['QRIS','QRIS'],['Tunai','Tunai (Cash)']]){const b=node('button',label,'pay-tab sb-pay-control');b.type='button';b.dataset.fixed=String(!!t&&value!==method);b.onclick=()=>{if(busy||t)return;method=value;renderPane();};tabs.append(b);tabButtons.push([value,b]);}
+    content.append(tabs,pane);
+    function renderPane(){
+      $('dialog-message').textContent='';pane.replaceChildren();
+      tabButtons.forEach(([value,b])=>{b.classList.toggle('active',value===method);b.setAttribute('aria-pressed',String(value===method));});
+      $('dialog-submit').textContent=method==='QRIS'?'Simulasikan pembayaran berhasil':'Selesaikan Pembayaran Tunai';
+      if(method==='QRIS'){
+        const box=node('div',undefined,'qr-box'),img=node('img');img.src='../assets/img/qris-demo.svg';img.alt='QR demo Sudut Biru, bukan untuk pembayaran nyata';box.append(img);
+        pane.append(box,node('p','SUDUT BIRU','qr-name'),node('p','Menunggu pembayaran','qr-status'),node('p','Pindai dengan aplikasi pembayaran pilihanmu.','qr-hint'),node('p','QR DEMO · BUKAN UNTUK PEMBAYARAN SUNGGUHAN','qr-demo'));
+      }else{
+        const label=node('label','Uang Diterima Pelanggan','cash-label');label.htmlFor='cash-received';
+        const wrap=node('div',undefined,'cash-input'),input=node('input');input.id='cash-received';input.type='text';input.inputMode='numeric';input.autocomplete='off';input.placeholder='0';input.className='sb-pay-control';wrap.append(node('span','Rp'),input);
+        const quick=node('div',undefined,'cash-quick');const rounded=Math.ceil(bill/10000)*10000;const second=rounded>bill?rounded:bill+10000;const third=Math.ceil((second+1)/50000)*50000;
+        const choices=[];for(const amount of [bill,second,third]){const b=node('button',amount===bill?'Uang Pas ('+money(bill)+')':money(amount),'sb-pay-control');b.type='button';b.onclick=()=>{cash=String(amount);update();};quick.append(b);choices.push([amount,b]);}
+        const change=node('div',undefined,'change-box'),changeLabel=node('p','Kembalian Pelanggan','change-label'),changeAmount=node('p','Rp 0','change-amount');change.append(changeLabel,changeAmount);
+        const summary=node('div',undefined,'pay-summary');function pair(label,value,cls=''){const row=node('div'),v=node('b',value,cls);row.append(node('span',label),v);summary.append(row);return v;}
+        pair('Total Tagihan',money(bill));const receivedValue=pair('Tunai Diterima','Rp 0','biru'),changeValue=pair('Kembalian','Rp 0','hijau');pair('Metode & Kasir','Tunai · '+(t?.cashier?.name||POS.user?.name||'Kasir'),'abu');
+        function update(){const amount=Number(cash),valid=Number.isSafeInteger(amount)&&amount>=0,ok=valid&&amount>=bill;input.value=cash&&valid?amount.toLocaleString('id-ID'):'';change.classList.toggle('kurang',!!cash&&!ok);changeLabel.textContent=cash&&!ok?'Uang kurang':'Kembalian Pelanggan';changeAmount.textContent=money(valid?Math.abs(amount-bill)*(cash?1:0):0);receivedValue.textContent=money(valid?amount:0);changeValue.textContent=money(ok?amount-bill:0);choices.forEach(([v,b])=>{b.classList.toggle('selected',!!cash&&amount===v);b.setAttribute('aria-pressed',String(!!cash&&amount===v));});$('dialog-message').textContent='';}
+        input.oninput=()=>{cash=input.value.replace(/[^0-9]/g,'');if(cash&&!Number.isSafeInteger(Number(cash)))cash='';update();};pane.append(label,wrap,quick,change,summary);update();
+      }
+      buttons();
+    }
+    // Pending orders cannot change method without cancelling the original order.
+    $('dialog-close').onclick=()=>{if(busy)return;if(!t){dialog.close();return;}showDialog('Batalkan '+t.no_pesanan+'?','Ya, batalkan',()=>action(async()=>{await request('/transactions/cancel.php',{transaction_id:t.id});pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;dialog.close();message('Transaksi dibatalkan.');setTimeout(refresh,0);}), 'Kembali');$('dialog-close').onclick=()=>{if(!busy)showPayment(t,cash);};content.append(node('p','Transaksi belum dibayar. Pembatalan tidak mengurangi stok.'));};
+    renderPane();
+  }
+  async function confirmPayment(t,received){
+    const body={transaction_id:t.id};if(t.metode_bayar==='Tunai'){body.uang_diterima=received;if(!Number.isSafeInteger(received)||received<t.total_harga)throw new Error('Uang diterima harus cukup dan berupa rupiah bulat.');}
     try {const result=await request('/transactions/confirm-payment.php',body);if(result?.transaction?.status!=='lunas')throw new Error('Status pembayaran belum lunas.');pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;
       try {const detail=await request('/transactions/detail.php?transaction_id='+t.id);showReceipt(detail.transaction);}catch(error){showPaidWithoutReceipt(t.id,error);}
       setTimeout(refresh,0);
     }catch(error){if(error.uncertain){try{const d=await request('/transactions/detail.php?transaction_id='+t.id);if(d.transaction.status==='lunas'){pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;showReceipt(d.transaction);setTimeout(refresh,0);return;}}catch{}}
       throw error;}
-  }),'Tutup (pesanan tetap pending)');
-    content.append(node('p','Total pembayaran · '+t.metode_bayar,'payment-caption'),node('p',money(t.total_harga),'payment-total'));
-    if(t.metode_bayar==='Tunai'){const input=field('Uang diterima (Rp)','number','cash-received');input.min=t.total_harga;input.step=1;const quick=node('div',undefined,'cash-quick');for(const amount of [...new Set([t.total_harga,Math.ceil(t.total_harga/10000)*10000,Math.ceil(t.total_harga/50000)*50000,Math.ceil(t.total_harga/100000)*100000])]){const b=node('button',amount===t.total_harga?'Uang pas':money(amount),'btn btn-outline-primary btn-sm');b.type='button';b.onclick=()=>{input.value=amount;input.dispatchEvent(new Event('input'));};quick.append(b);}content.append(quick);const change=node('p','Kembalian akan dihitung server.');input.oninput=()=>change.textContent=Number(input.value)>=t.total_harga?'Perkiraan kembalian '+money(Number(input.value)-t.total_harga):'Uang belum cukup.';content.append(change);}
-    else {const qr=node('div',undefined,'qris-panel');const img=node('img');img.src='../assets/img/qris-demo.svg';img.alt='QR simulasi Sudut Biru, bukan QR pembayaran';qr.append(node('strong','QRIS · SIMULASI'),img,node('small','Tidak dapat digunakan untuk pembayaran nyata.'));content.append(qr,node('p','Konfirmasi hanya setelah simulasi selesai. Transaksi akan tercatat lunas dan stok berkurang.','payment-caption'));}
-    const cancel=node('button','Batalkan transaksi','btn btn-outline-danger mt-3');cancel.onclick=()=>{if(busy)return;showDialog('Batalkan '+t.no_pesanan+'?','Ya, batalkan',()=>action(async()=>{await request('/transactions/cancel.php',{transaction_id:t.id});pending=pending.filter(p=>p.id!==t.id);uncertainCheckout=false;dialog.close();message('Transaksi dibatalkan.');setTimeout(refresh,0);}));content.append(node('p','Transaksi belum dibayar. Pembatalan tidak mengurangi stok.'));};content.append(cancel);
   }
   function showPaidWithoutReceipt(id,error){showDialog('Pembayaran sudah lunas','Muat struk',()=>action(async()=>{const d=await request('/transactions/detail.php?transaction_id='+id);showReceipt(d.transaction);}));content.append(node('p','Jangan bayar ulang. Struk belum termuat: '+error.message));}
   function renderReceipt(t,target){
