@@ -11,6 +11,7 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/kasir.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
   <script src="../js/kasir/kasir.js" defer></script>
 </head>
 <body class="kasir-page">
@@ -234,6 +235,32 @@
         </aside>
 
       </main>
+    </div>
+  </div>
+
+  <!-- Popup: Catatan Khusus Untuk Barista (custom menu) -->
+  <div class="modal fade" id="modalCatatan" tabindex="-1" aria-labelledby="judulCatatan" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content catatan-modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Tutup">×</button>
+        <h2 class="modal-heading" id="judulCatatan">Catatan Khusus Untuk Barista</h2>
+
+        <div class="opsi-grup" data-grup="gula">
+          <button type="button" class="opsi-btn" data-nilai="No Sugar">No Sugar</button>
+          <button type="button" class="opsi-btn" data-nilai="Less Sugar">Less Sugar</button>
+          <button type="button" class="opsi-btn" data-nilai="Normal Sugar">Normal Sugar</button>
+        </div>
+        <div class="opsi-grup" data-grup="es">
+          <button type="button" class="opsi-btn" data-nilai="No Ice">No Ice</button>
+          <button type="button" class="opsi-btn" data-nilai="Less Ice">Less Ice</button>
+          <button type="button" class="opsi-btn" data-nilai="Normal Ice">Normal Ice</button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn-simpan" id="btnSimpanCatatan">Simpan &amp; kembali</button>
+        </div>
+      </div>
     </div>
   </div>
 </body>

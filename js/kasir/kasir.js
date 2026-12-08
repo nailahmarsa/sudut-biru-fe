@@ -41,7 +41,12 @@ document.addEventListener('DOMContentLoaded', function () {
     if (ada) {
       ada.jumlah += 1;
     } else {
-      keranjang.push({ nama: nama, harga: harga, jumlah: 1 });
+      keranjang.push({
+        nama: nama,
+        harga: harga,
+        jumlah: 1,
+        catatan: { gula: 'Normal Sugar', es: 'Normal Ice' }
+      });
     }
     tampilkanKeranjang();
   }
@@ -115,7 +120,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const index = Number(baris.dataset.index);
     if (e.target.closest('.plus')) ubahJumlah(index, 1);
     if (e.target.closest('.minus')) ubahJumlah(index, -1);
-    // Tombol pensil (.edit-btn) nanti dihubungkan ke popup "Custom menu"
+    if (e.target.closest('.edit-btn')) bukaCatatan(index); // tombol pensil
   });
 
   tombolReset.addEventListener('click', function () {
@@ -144,6 +149,44 @@ document.addEventListener('DOMContentLoaded', function () {
     kolomCari.value = '';
     terapkanFilter();
     kolomCari.focus();
+  });
+
+  // ---------- Popup catatan khusus (custom menu) ----------
+  const modalCatatanEl = document.getElementById('modalCatatan');
+  const modalCatatan = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalCatatanEl) : null;
+  let indexDiedit = null;                  // item keranjang yang sedang diubah catatannya
+  let pilihan = { gula: '', es: '' };      // pilihan sementara di dalam popup
+
+  function tandaiPilihan() {
+    modalCatatanEl.querySelectorAll('.opsi-btn').forEach(function (tombol) {
+      const grup = tombol.closest('.opsi-grup').dataset.grup;
+      const dipilih = pilihan[grup] === tombol.dataset.nilai;
+      tombol.classList.toggle('selected', dipilih);
+      tombol.setAttribute('aria-pressed', dipilih);
+    });
+  }
+
+  function bukaCatatan(index) {
+    if (!modalCatatan) return; // JavaScript Bootstrap belum termuat (cek koneksi internet)
+    indexDiedit = index;
+    pilihan = Object.assign({}, keranjang[index].catatan);
+    tandaiPilihan();
+    modalCatatan.show();
+  }
+
+  // Klik salah satu pilihan (satu pilihan per baris)
+  modalCatatanEl.addEventListener('click', function (e) {
+    const tombol = e.target.closest('.opsi-btn');
+    if (!tombol) return;
+    pilihan[tombol.closest('.opsi-grup').dataset.grup] = tombol.dataset.nilai;
+    tandaiPilihan();
+  });
+
+  document.getElementById('btnSimpanCatatan').addEventListener('click', function () {
+    if (indexDiedit !== null && keranjang[indexDiedit]) {
+      keranjang[indexDiedit].catatan = Object.assign({}, pilihan);
+    }
+    modalCatatan.hide();
   });
 
   // ---------- Tampilan awal ----------

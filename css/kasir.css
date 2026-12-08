@@ -171,3 +171,25 @@
 .order-empty, .catalog-empty { padding: 24px 0; text-align: center; font-size: 12px; color: var(--color-muted); }
 .btn-pay:disabled { opacity: .5; cursor: not-allowed; }
 .btn-pay:disabled:hover { background: var(--color-primary); }
+
+/* ----- Popup: Catatan Khusus Untuk Barista ----- */
+.kasir-page .modal-backdrop { --bs-backdrop-bg: #0F172A; --bs-backdrop-opacity: .5; }
+#modalCatatan { --bs-modal-width: 640px; }
+.catatan-modal { position: relative; padding: 78px 39px 54px; background: var(--color-surface); border: 0; border-radius: 8px; }
+.modal-close { position: absolute; top: 22px; right: 36px; padding: 0; background: transparent; font-size: 28px; line-height: 1; color: var(--color-muted); }
+.modal-heading { margin: 0 12px 18px; font-size: 24px; font-weight: 700; color: var(--color-text); }
+.opsi-grup { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; padding: 0 12px; }
+.opsi-grup + .opsi-grup { margin-top: 11px; }
+.opsi-btn {
+  height: 34px; border-radius: 8px; background: var(--color-surface);
+  outline: 1px solid var(--color-border); outline-offset: -1px; font-size: 12px; color: #475569;
+}
+.opsi-btn.selected {
+  background: var(--color-tint); outline: 1.5px solid var(--color-primary);
+  outline-offset: -1.5px; color: var(--color-primary);
+}
+.modal-actions { display: flex; gap: 11px; margin-top: 77px; }
+.btn-batal, .btn-simpan { height: 48px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.btn-batal { width: 168px; flex-shrink: 0; background: var(--color-background); color: var(--color-text); }
+.btn-simpan { flex: 1; background: var(--color-primary); color: var(--color-surface); }
+.btn-simpan:hover { background: #1D4ED8; }
