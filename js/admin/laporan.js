@@ -1,8 +1,8 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  // Endpoint usulan, belum tersedia di BE yang diperiksa.
-  const ENDPOINT = "/admin/reports/monthly.php";
+  // Laporan bulanan dari backend.
+  const ENDPOINT = "/reports/monthly.php";
   const state = { month: "", followCurrent: true, today: "", user: null, csrf: "", data: null, last: null, timer: null, controller: null, version: 0, stopped: false, missing: false, printing: false, fresh: false };
   const formatter = options => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", ...options });
   const longDate = formatter({ weekday: "long", day: "numeric", month: "long", year: "numeric" }), dayLabel = formatter({ day: "numeric", month: "short", year: "numeric" }), monthLabel = formatter({ month: "long", year: "numeric" }), time = formatter({ hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -30,9 +30,9 @@
   async function request(path, options = {}) {
     const response = await fetch(API_BASE_URL + path, { credentials: "include", cache: "no-store", ...options });
     if (response.status === 401 || response.status === 403) { deny(); if (response.status === 401) location.replace("../login.html"); throw new Error("Akses Admin diperlukan."); }
-    if (response.status === 404) { const error = new Error("API laporan belum tersedia."); error.status = 404; throw error; }
+    if (response.status === 404) { const error = new Error("Endpoint laporan tidak ditemukan (404): periksa URL backend."); error.status = 404; throw error; }
     let result; try { result = await response.json(); } catch { throw new Error("Respons server belum sesuai format JSON."); }
-    if (!response.ok || result.status !== "success") throw new Error(result.message || "Permintaan laporan gagal."); return result.data;
+    if (!response.ok || result.status !== "success") throw new Error(`HTTP ${response.status}: ${result.message || "Permintaan laporan gagal."}`); return result.data;
   }
   function validate(data, month) {
     const count = n => Number.isSafeInteger(n) && n >= 0;
@@ -43,7 +43,7 @@
       seen.add(d.date);
     }
     const b = data.best_seller, orders = data.days.reduce((s,d)=>s+d.orders,0);
-    if (b !== null && (!b || typeof b.name !== "string" || !count(b.qty) || b.qty === 0 || !count(b.revenue) || typeof b.unit !== "string")) throw new Error("Data menu terlaris belum sesuai kontrak API.");
+    if (b !== null && (!b || typeof b.name !== "string" || !count(b.qty) || b.qty === 0 || !count(b.revenue))) throw new Error("Data menu terlaris belum sesuai kontrak API.");
     if ((orders === 0) !== (b === null)) throw new Error("Menu terlaris tidak konsisten dengan jumlah pesanan.");
     return data;
   }
@@ -53,7 +53,7 @@
     $("report-period").textContent = `${labelMonth(data.month)} · s.d. ${dayLabel.format(parseDay(data.through_date))}`;
     $("report-payment").textContent = totals.orders === 0 ? "Belum ada pembayaran lunas" : totals.qris && totals.cash ? "Pembayaran QRIS & tunai" : totals.qris ? "Seluruh pembayaran QRIS" : totals.cash ? "Seluruh pembayaran tunai" : "Transaksi lunas tanpa omzet";
     $("report-best").textContent = data.best_seller?.name || "Belum ada";
-    $("report-best-note").textContent = data.best_seller ? `${num(data.best_seller.qty)} ${data.best_seller.unit} · ${money(data.best_seller.revenue)}` : "Belum ada menu terjual";
+    $("report-best-note").textContent = data.best_seller ? `${num(data.best_seller.qty)} ${data.best_seller.unit || "item"} · ${money(data.best_seller.revenue)}` : "Belum ada menu terjual";
     $("report-rows").replaceChildren();
     const days = [...data.days].sort((a,b)=>a.date.localeCompare(b.date));
     if (!days.length) { const cell = $("report-rows").insertRow().insertCell(); cell.colSpan = 5; cell.textContent = "Belum ada transaksi lunas pada bulan ini."; }
@@ -68,9 +68,9 @@
     const timeout = setTimeout(()=>controller.abort(),12000); $("report-refresh").disabled = true; $("export-report").disabled = true;
     try {
       const session = await request("/auth/check-session.php",{signal:controller.signal}); if (version !== state.version) return;
-      if (session?.user?.role !== "admin" || session.user.must_change_password) { deny(); throw new Error("Akses Admin dan perubahan sandi awal diperlukan."); }
+      if (session?.user?.role !== "admin" || [true, 1, "1"].includes(session.user.must_change_password)) { deny(); throw new Error("Akses Admin dan perubahan sandi awal diperlukan."); }
       state.user = session.user; state.csrf = session.csrf_token; $("admin-name").textContent = session.user.name || session.user.username; $("session-panel").hidden = true; $("admin-app").hidden = false;
-      if (state.missing) return;
+      
       let data; try { data = await request(`${ENDPOINT}?month=${encodeURIComponent(month)}`,{signal:controller.signal}); } catch(error) { if (error.status === 404) state.missing = true; throw error; }
       if (version !== state.version) return; validate(data,month); render(data); state.data=data;state.last=new Date();state.fresh=true;
       $("report-sync").textContent = `Diperbarui ${time.format(state.last)} WIB · otomatis setiap 5 detik`;
@@ -86,8 +86,24 @@
   function preparePrint() { state.printing=true;clearTimeout(state.timer);state.controller?.abort();++state.version;$("report-print-note").textContent=state.data?`Periode: ${labelMonth(state.data.month)} · Data diperbarui ${longDate.format(state.last)} ${time.format(state.last)} WIB. Hanya transaksi lunas; rata-rata = omzet ÷ pesanan.`:"Laporan belum tersedia."; }
   window.addEventListener("beforeprint",preparePrint);
   window.addEventListener("afterprint",()=>{ state.printing=false;clock();refresh(); });
-  $("export-report").addEventListener("click",()=>{if(state.data&&state.fresh&&!state.stopped){preparePrint();window.print();} });
+  $("export-report").addEventListener("click", async () => {
+    if (!state.data || !state.fresh || state.stopped || state.printing) return;
+    state.printing = true; clearTimeout(state.timer); $("export-report").disabled = true;
+    const month = state.month, controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 30000);
+    try {
+      const response = await fetch(`${API_BASE_URL}/reports/export-pdf.php?month=${encodeURIComponent(month)}`, { credentials: "include", cache: "no-store", signal: controller.signal });
+      if (response.status === 401) { location.replace("../login.html"); throw new Error("Sesi berakhir."); }
+      if (!response.ok || !response.headers.get("Content-Type")?.includes("application/pdf")) {
+        let error; try { error = await response.json(); } catch {} throw new Error(error?.message || "PDF belum dapat dibuat. Pastikan composer install di BE berhasil.");
+      }
+      const blob = await response.blob(), url = URL.createObjectURL(blob), link = document.createElement("a");
+      link.href = url; link.download = `laporan-${month}.pdf`; link.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+      $("export-hint").textContent = "PDF berhasil diunduh dari backend.";
+    } catch (error) { $("export-hint").textContent = error.name === "AbortError" ? "Pembuatan PDF terlalu lama. Coba lagi." : error.message; }
+    finally { clearTimeout(timeout); state.printing = false; refresh(); }
+  });
   document.addEventListener("visibilitychange",()=>{if(document.hidden){clearTimeout(state.timer);state.controller?.abort();}else{clock();refresh();} });
+  window.addEventListener("focus", () => { if (!document.hidden && !state.stopped) refresh(); });
   window.addEventListener("online",()=>refresh());window.addEventListener("pagehide",()=>{state.stopped=true;++state.version;clearTimeout(state.timer);state.controller?.abort();});window.addEventListener("pageshow",e=>{if(e.persisted){state.stopped=false;clock();refresh();}});
   $("logout").addEventListener("click",async()=>{state.stopped=true;++state.version;clearTimeout(state.timer);state.controller?.abort();$("logout").disabled=true;const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),10000);try{await request("/auth/logout.php",{method:"POST",headers:{"X-CSRF-Token":state.csrf},signal:controller.signal});location.replace("../login.html");}catch{$("nav-message").textContent="Keluar belum berhasil. Coba lagi.";if(state.user){state.stopped=false;refresh();}}finally{clearTimeout(timeout);$("logout").disabled=false;}});
   state.month=todayWIB().slice(0,7);$("report-month").value=state.month;clearReport();clock();setInterval(clock,1000);refresh();

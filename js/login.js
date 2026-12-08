@@ -1,4 +1,5 @@
 // LOGIN
+const LOGIN_BASE = new URL("../", document.currentScript.src);
 const formLogin = document.getElementById("form-login");
 
 if (formLogin) {
@@ -38,6 +39,7 @@ if (formLogin) {
 
   formLogin.addEventListener("submit", async event => {
   event.preventDefault();
+  if (tombolMasuk.disabled) return;
 
   if (!username.value.trim()) {
     username.setCustomValidity("Isi nama pengguna terlebih dahulu.");
@@ -50,9 +52,12 @@ if (formLogin) {
   tombolMasuk.textContent = "Memproses...";
   pesan.textContent = "";
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(`${API_BASE_URL}/auth/login.php`, {
       method: "POST",
+      signal: controller.signal,
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify({
@@ -76,20 +81,13 @@ if (formLogin) {
       return;
     }
 
-    if (akun.must_change_password) {
-      pesan.textContent = "Akun wajib mengganti kata sandi awal. Hubungi Admin; fitur ini belum terhubung.";
-      return;
-    }
-
-    const tujuan = {
-      admin: "admin/dashboard-admin.html",
-      kasir: "kasir/kasir.html"
-    };
-
-    window.location.replace("loading.html");
+    const wajibGanti = [true, 1, "1"].includes(akun.must_change_password);
+    password.value = "";
+    window.location.replace(new URL(wajibGanti ? "ganti-sandi-awal.html" : "loading.html", LOGIN_BASE).href);
   } catch (error) {
-    pesan.textContent = "Tidak dapat memproses respons server. Pastikan backend aktif dan coba lagi.";
+    pesan.textContent = error.name === "AbortError" ? "Server belum merespons. Coba lagi." : "Tidak dapat memproses respons server. Pastikan backend aktif dan coba lagi.";
   } finally {
+    clearTimeout(timeout);
     tombolMasuk.disabled = false;
     perbaruiPeran();
   }
@@ -97,56 +95,22 @@ if (formLogin) {
 
 }
 
-// LUPA KATA SANDI
-const formPemulihan = document.getElementById("form-pemulihan");
-
-if (formPemulihan) {
-  const email = document.getElementById("email-pemulihan");
-  const pesan = document.getElementById("pesan-pemulihan");
-
-  email.addEventListener("input", () => {
-    pesan.textContent = "";
-  });
-
-  formPemulihan.addEventListener("submit", event => {
-    event.preventDefault();
-
-    pesan.textContent =
-      "Simulasi: jika email terdaftar, tautan pemulihan akan dikirim ke email tersebut. " +
-      "Pada versi ini belum ada email yang dikirim.";
-  });
+// Pemulihan dan reset memakai endpoint backend, bukan simulasi.
+async function authRequest(path, body) {
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),15000);
+  try {
+    const response=await fetch(API_BASE_URL+path,{method:body===undefined?'GET':'POST',credentials:'include',cache:'no-store',signal:controller.signal,...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});
+    let result;try{result=await response.json();}catch{throw new Error('Respons server bukan JSON.');}
+    if(!response.ok||result.status!=='success')throw new Error(result.message||'Permintaan belum berhasil.');return result;
+  }catch(error){if(error.name==='AbortError'||error instanceof TypeError)throw new Error('Koneksi terputus. Periksa hasil sebelum mencoba kembali.');throw error;}finally{clearTimeout(timer);}
 }
-
-// UBAH KATA SANDI
-const formReset = document.getElementById("form-reset");
-
-if (formReset) {
-  const sandi = document.getElementById("sandi-baru");
-  const konfirmasi = document.getElementById("konfirmasi-sandi");
-  const pesan = document.getElementById("pesan-reset");
-
-  pesan.textContent = "Mode demo: perubahan sandi belum terhubung ke backend.";
-
-  function cocokkanSandi() {
-    const berbeda = konfirmasi.value !== "" && sandi.value !== konfirmasi.value;
-    konfirmasi.setCustomValidity(berbeda ? "Konfirmasi kata sandi belum sama." : "");
-  }
-
-  [sandi, konfirmasi].forEach(input => {
-    input.addEventListener("input", () => {
-      cocokkanSandi();
-      pesan.textContent = "Mode demo: perubahan sandi belum terhubung ke backend.";
-    });
-  });
-
-  formReset.addEventListener("submit", event => {
-    event.preventDefault();
-    cocokkanSandi();
-    if (!formReset.reportValidity()) return;
-
-    pesan.textContent =
-      "Validasi demo berhasil: kedua kata sandi cocok. " +
-      "Kata sandi akun belum berubah karena backend belum terhubung.";
-
-  });
+const recovery=document.getElementById('form-pemulihan');
+if(recovery){let busy=false;recovery.addEventListener('submit',async event=>{event.preventDefault();if(busy||!recovery.reportValidity())return;busy=true;const button=recovery.querySelector('[type=submit]'),message=document.getElementById('pesan-pemulihan');button.disabled=true;message.textContent='Meminta tautan pemulihan…';try{await authRequest('/auth/forgot-password.php',{email:document.getElementById('email-pemulihan').value.trim()});message.textContent='Jika email terdaftar dan akun aktif, tautan pemulihan akan dikirim. Periksa email dan folder spam.';}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=false;}});}
+const reset=document.getElementById('form-reset');
+if(reset){
+  const token=new URLSearchParams(location.search).get('token'),message=document.getElementById('pesan-reset'),button=reset.querySelector('[type=submit]');let busy=false,valid=false;button.disabled=true;
+  // Token tetap di memori halaman; keluarkan dari address bar agar tidak ikut disalin.
+  if(token)history.replaceState(null,'',location.pathname);
+  (async()=>{try{if(!token)throw new Error('Tautan reset tidak lengkap. Buka tautan dari email atau minta tautan baru.');await authRequest('/auth/reset-password.php?token='+encodeURIComponent(token));valid=true;button.disabled=false;message.textContent='Masukkan kata sandi baru.';}catch(error){message.textContent=error.message;}})();
+  reset.addEventListener('submit',async event=>{event.preventDefault();if(busy||!valid||!reset.reportValidity())return;const password=document.getElementById('sandi-baru').value,confirm_password=document.getElementById('konfirmasi-sandi').value,n=new TextEncoder().encode(password).length;if(n<8||n>72||password!==confirm_password){message.textContent='Sandi harus 8–72 byte dan sama dengan konfirmasi.';return;}busy=true;button.disabled=true;try{await authRequest('/auth/reset-password.php',{token,password,confirm_password});reset.reset();valid=false;message.textContent='Kata sandi berhasil diubah. Silakan kembali ke Login.';const link=document.createElement('a');link.href='login.html';link.textContent='Masuk sekarang';link.className='btn btn-primary mt-3';message.after(link);}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=!valid;}});
 }

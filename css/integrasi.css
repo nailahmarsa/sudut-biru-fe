@@ -1,0 +1,22 @@
+[hidden],#workspace[hidden],#admin-app[hidden] {display:none!important}
+.pos-controls {padding:12px 24px;background:#fff;border-bottom:1px solid #e2e8f0;font-size:14px}
+#pos-message,#history-message,#dialog-message {white-space:pre-line;overflow-wrap:anywhere}
+#pos-message:empty,#dialog-message:empty {display:none}
+#pending-list {display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pos-dialog {width:480px;max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto;border:0;border-radius:16px;padding:28px;color:#0f172a;background:#fff;font:14px/1.5 Inter,sans-serif}
+.pos-dialog::backdrop {background:#0f172a99}
+.pos-dialog h2 {font-size:24px;font-weight:700;margin-bottom:20px}
+.pos-dialog label {display:block;margin-top:16px;margin-bottom:6px}
+.pos-dialog-actions {display:flex;justify-content:flex-end;gap:12px;margin-top:24px}
+body:has(.pos-dialog[open]) {overflow:hidden}
+.menu-placeholder {height:140px;display:grid;place-items:center;background:#eff6ff;color:#64748b}
+button:disabled {opacity:.55;cursor:not-allowed}
+#menu-grid .menu-card img {width:100%;height:140px;object-fit:cover}
+#menu-grid .menu-card {height:100%}
+#workspace .kasir-main {min-width:0}
+#workspace .order-ctrl {flex-wrap:wrap}
+#workspace .catalog-empty {padding:16px;color:#64748b}
+#history-table-wrap {overflow-x:auto}
+#workspace .riw-table {min-width:650px}
+@media(max-width:600px){.pos-controls{padding:12px}.pos-dialog{padding:20px}.pos-controls .btn{margin-bottom:6px}}
+@media print {body.printing-receipt > * {display:none!important}body.printing-receipt #print-receipt {display:block!important;color:#000;background:#fff;width:80mm;margin:auto;font:12px/1.5 sans-serif}body:not(.printing-receipt) .no-print {display:none!important}}

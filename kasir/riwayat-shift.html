@@ -10,12 +10,16 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/kasir.css">
+  <link rel="stylesheet" href="../css/kasir.css?v=merged-v7">
+  <script src="../js/config.js?v=full-20261208" defer></script>
+  <script src="../js/api.js?v=full-20261208" defer></script>
+  <link rel="stylesheet" href="../css/integrasi.css?v=full-1">
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
-  <script src="../js/kasir/riwayat-shift.js" defer></script>
+  <script src="../js/kasir/riwayat-shift.js?v=6" defer></script>
 </head>
 <body class="kasir-page riwayat-page">
-  <div class="kasir-layout">
+  <section id="session-panel" class="container py-5"><p id="session-status" role="status">Memeriksa sesi…</p><button id="retry-session" class="btn btn-primary">Coba lagi</button><a href="../login.html" class="btn btn-link">Ke Login</a></section>
+  <div id="workspace" class="kasir-layout" hidden>
 
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -30,11 +34,11 @@
         <div class="profile-box">
           <i class="bi bi-person"></i>
           <div>
-            <div class="profile-name">Feylisha</div>
+            <div class="profile-name" id="nama-pengguna">—</div>
             <div class="profile-role">Kasir</div>
           </div>
         </div>
-        <a href="../login.html" class="nav-item logout"><i class="bi bi-box-arrow-left"></i>Keluar</a>
+        <a href="../login.html" id="logout" class="nav-item logout"><i class="bi bi-box-arrow-left"></i>Keluar</a>
       </div>
     </aside>
 
@@ -44,9 +48,9 @@
       <header class="topbar">
         <div>
           <div class="topbar-title">Sudut Biru &nbsp;/&nbsp; Pondok Labu</div>
-          <div class="topbar-date">Kamis, 19 November 2026</div>
+          <div class="topbar-date">Memuat tanggal…</div>
         </div>
-        <span class="shift-pill">● &nbsp;Shift aktif · 08.00–16.00</span>
+        <span class="shift-pill">Memuat shift…</span>
       </header>
 
       <main class="riwayat-content">
@@ -56,39 +60,44 @@
             <h1 class="page-title">Riwayat shift</h1>
             <p class="page-sub">Transaksi yang kamu layani, tersimpan dengan rapi.</p>
           </div>
-          <button type="button" class="btn-ghost no-print" id="btnCetakRingkasan">Cetak ringkasan</button>
+          <div class="riw-head-actions no-print">
+            <div class="riw-shift-picker"><label for="shift-filter">Ringkasan shift</label><select id="shift-filter" aria-label="Pilih shift untuk ringkasan" disabled><option value="">Memuat shift…</option></select></div>
+            <button type="button" class="riw-refresh" id="history-refresh" aria-label="Perbarui riwayat" title="Perbarui riwayat"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="riw-refresh-fallback" aria-hidden="true">↻</span></button>
+            <button type="button" class="btn-ghost" id="btnCetakRingkasan" disabled>Cetak ringkasan</button>
+          </div>
         </div>
 
-        <!-- Kartu ringkasan -->
+        <p id="history-message" role="status" aria-live="polite"></p>
         <div class="riw-cards">
           <div class="riw-card">
             <div class="riw-card-label">Omzet shift</div>
-            <div class="riw-card-value" id="omzet">Rp 0</div>
-            <div class="riw-card-note">Shift aktif · 08.00–16.00</div>
+            <div class="riw-card-value" id="omzet">—</div>
+            <div class="riw-card-note">—</div>
           </div>
           <div class="riw-card">
             <div class="riw-card-label">Transaksi berhasil</div>
-            <div class="riw-card-value" id="jumlahTransaksi">0 transaksi</div>
-            <div class="riw-card-note">Seluruh pembayaran QRIS</div>
+            <div class="riw-card-value" id="jumlahTransaksi">—</div>
+            <div class="riw-card-note">—</div>
           </div>
           <div class="riw-card">
             <div class="riw-card-label">Rata-rata transaksi</div>
-            <div class="riw-card-value" id="rataRata">Rp 0</div>
-            <div class="riw-card-note">Kasir: Feylisha</div>
+            <div class="riw-card-value" id="rataRata">—</div>
+            <div class="riw-card-note">—</div>
           </div>
         </div>
 
         <!-- Tabel transaksi -->
-        <h2 class="riw-title">Transaksi terakhir</h2>
-        <div class="riw-table">
-          <div class="riw-row riw-thead">
-            <span>ID transaksi</span><span>Waktu</span><span>Item</span><span>Total</span><span>Status</span><span>Aksi</span>
+        <div class="riw-table-heading"><h2 class="riw-title">Transaksi terakhir</h2><span class="riw-scope">Seluruh shift akunmu</span></div>
+        <div id="history-table-wrap"><div class="riw-table" role="table" aria-label="Transaksi terakhir">
+          <div class="riw-row riw-thead" role="row">
+            <span role="columnheader">ID transaksi</span><span role="columnheader">Waktu</span><span role="columnheader">Item</span><span role="columnheader">Total</span><span role="columnheader">Status</span><span role="columnheader">Aksi</span>
           </div>
-          <div class="riw-body" id="isiTabel"></div>
+          <div class="riw-body" id="isiTabel" role="rowgroup"></div>
         </div>
 
+        </div>
         <div class="riw-pager no-print">
-          <span id="infoHalaman">Menampilkan 1–5 dari 16 transaksi</span>
+          <span id="infoHalaman">Memuat transaksi…</span>
           <div class="pager-btns">
             <button type="button" id="btnSebelumnya" aria-label="Halaman sebelumnya">←</button>
             <button type="button" id="btnBerikutnya" aria-label="Halaman berikutnya">→</button>
@@ -99,46 +108,6 @@
     </div>
   </div>
 
-  <!-- Popup: Cetak Ulang Struk -->
-  <div class="modal fade" id="modalStruk" tabindex="-1" aria-labelledby="judulStruk" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content struk-modal">
-        <div class="struk-head">
-          <h2 class="modal-heading" id="judulStruk">Cetak Ulang Struk</h2>
-          <p class="modal-sub">Struk siap dicetak.</p>
-        </div>
 
-        <div class="struk-wrap">
-          <div class="struk-card">
-            <img class="struk-logo" src="../assets/img/Logo%20plate.svg" alt="Sudut Biru">
-            <p class="struk-alamat">Jl. Pondok Labu Raya</p>
-            <div class="struk-meta">
-              <div><span>Transaksi</span><b id="strukKode"></b></div>
-              <div><span>Tanggal</span><b id="strukWaktu"></b></div>
-              <div><span>Kasir</span><b id="strukKasir"></b></div>
-            </div>
-            <hr class="struk-garis">
-            <div class="struk-baris struk-th"><span>ITEM</span><span>QTY</span><span>HARGA SATUAN</span></div>
-            <div class="struk-items" id="strukItems"></div>
-            <hr class="struk-garis">
-            <div class="struk-total">
-              <span class="t">TOTAL</span>
-              <span class="n"><small>Rp</small><b id="strukTotal"></b></span>
-            </div>
-            <p class="struk-status" id="strukStatus"></p>
-            <div class="struk-foot">
-              <p>Terima kasih telah singgah.</p>
-              <small>Temukan Sudut Tenangmu</small>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-actions struk-actions">
-          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
-          <button type="button" class="btn-simpan" id="btnCetakUlang">+ Cetak Ulang</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</body>
+<dialog id="pos-dialog" class="pos-dialog" aria-labelledby="dialog-title"><h2 id="dialog-title"></h2><div id="dialog-content"></div><p id="dialog-message" role="status" aria-live="polite"></p><div class="pos-dialog-actions"><button id="dialog-close" class="btn btn-light">Tutup</button><button id="dialog-submit" class="btn btn-primary">Lanjutkan</button></div></dialog><section id="print-receipt" hidden></section></body>
 </html>

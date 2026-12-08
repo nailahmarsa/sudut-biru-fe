@@ -30,7 +30,7 @@
     try {
       const session = await request("/auth/check-session.php", { signal: controller.signal });
       if (version !== state.version) return;
-      if (session?.user?.role !== "admin" || session.user.must_change_password) { state.user = null; state.stopped = true; $("admin-app").hidden = true; $("session-panel").hidden = false; throw new Error("Akses Admin dan perubahan sandi awal diperlukan."); }
+      if (session?.user?.role !== "admin" || [true, 1, "1"].includes(session.user.must_change_password)) { state.user = null; state.stopped = true; $("admin-app").hidden = true; $("session-panel").hidden = false; throw new Error("Akses Admin dan perubahan sandi awal diperlukan."); }
       state.user = session.user; state.csrf = session.csrf_token;
       $("admin-name").textContent = session.user.name || session.user.username;
       $("session-panel").hidden = true; $("admin-app").hidden = false;
