@@ -249,3 +249,49 @@
 .pay-actions .btn-batal { width: 140px; background: var(--color-surface); outline: 1px solid var(--color-border); outline-offset: -1px; }
 .btn-simpan:disabled { opacity: .5; cursor: not-allowed; }
 .btn-simpan:disabled:hover { background: var(--color-primary); }
+
+/* ----- Popup: Struk transaksi ----- */
+#modalStruk { --bs-modal-width: 600px; }
+.struk-modal { padding: 24px 28px 28px; background: var(--color-surface); border: 0; border-radius: 12px; }
+.struk-modal .modal-heading { margin: 0; }
+.struk-modal .modal-sub { margin-top: 11px; }
+.struk-wrap { min-height: 476px; margin-top: 20px; padding: 0 44px; }
+.struk-card { display: flex; flex-direction: column; gap: 8px; padding: 20px; background: var(--color-surface); outline: 1px solid var(--color-border); outline-offset: -1px; font-size: 12px; }
+.struk-logo { display: block; width: 152px; height: 28px; margin: 0 auto; object-fit: contain; }
+.struk-alamat { text-align: center; color: var(--color-muted); }
+.struk-meta div, .struk-bayar div { display: flex; align-items: center; justify-content: space-between; height: 16px; }
+.struk-meta span, .struk-bayar span { color: var(--color-muted); }
+.struk-meta b, .struk-bayar b { font-weight: 500; color: var(--color-text); }
+.struk-bayar { display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
+.struk-bayar b.hijau { font-weight: 600; color: #047857; }
+.struk-garis { height: 1px; margin: 0; border: 0; opacity: 1; background: #CBD5E1; }
+.struk-garis.tipis { background: var(--color-border); }
+.struk-baris { display: grid; grid-template-columns: 1fr 32px 112px; gap: 12px; align-items: center; }
+.struk-th { font-size: 10px; font-weight: 600; color: var(--color-muted); }
+.struk-th span:nth-child(2) { text-align: center; }
+.struk-th span:last-child { text-align: right; }
+.struk-items { display: flex; flex-direction: column; gap: 4px; }
+.struk-items .struk-baris { min-height: 24px; }
+.si-nama { font-size: 14px; font-weight: 500; }
+.si-qty { text-align: center; font-weight: 500; }
+.si-harga { text-align: right; font-size: 14px; font-weight: 600; }
+.struk-total { display: flex; align-items: center; justify-content: space-between; height: 32px; font-weight: 700; }
+.struk-total .t, .struk-total b { font-size: 20px; }
+.struk-total .n { display: flex; align-items: baseline; gap: 8px; }
+.struk-total small { font-size: 14px; }
+.struk-status { text-align: center; font-weight: 500; color: #047857; }
+.struk-foot { text-align: center; }
+.struk-foot p { font-weight: 500; }
+.struk-foot small { display: block; margin-top: 1px; font-size: 10px; color: var(--color-muted); }
+.struk-actions { margin-top: 26px; gap: 16px; }
+.struk-actions .btn-batal { width: 256px; background: var(--color-surface); outline: 1px solid var(--color-border); outline-offset: -1px; }
+
+/* Cetak struk: hanya struk yang tercetak */
+@media print {
+  .kasir-layout, .modal-backdrop, .struk-head, .struk-actions { display: none !important; }
+  #modalStruk { position: static; overflow: visible; }
+  #modalStruk .modal-dialog { max-width: none; margin: 0; }
+  #modalStruk .modal-content { padding: 0; border: 0; box-shadow: none; }
+  .struk-wrap { min-height: 0; padding: 0; }
+  .struk-card { width: 456px; margin: 0 auto; }
+}

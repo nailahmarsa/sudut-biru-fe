@@ -270,7 +270,7 @@
       <div class="modal-content bayar-modal">
         <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Tutup">×</button>
         <h2 class="modal-heading" id="judulBayar">Pilih Pembayaran</h2>
-        <p class="modal-sub">Pesanan #BR-0192 · Pilih QRIS atau Tunai</p>
+        <p class="modal-sub" id="subBayar">Pesanan #BR-0192 · Pilih QRIS atau Tunai</p>
 
         <div class="pay-total">
           <div class="pay-total-label">Total pembayaran</div>
@@ -314,6 +314,55 @@
         <div class="modal-actions pay-actions">
           <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
           <button type="button" class="btn-simpan" id="btnProsesBayar">Simulasikan pembayaran berhasil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup: Struk transaksi (QRIS / Tunai) -->
+  <div class="modal fade" id="modalStruk" tabindex="-1" aria-labelledby="judulStruk" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content struk-modal">
+        <div class="struk-head">
+          <h2 class="modal-heading" id="judulStruk">Pembayaran QRIS berhasil</h2>
+          <p class="modal-sub">Transaksi tersimpan. Struk siap dicetak.</p>
+        </div>
+
+        <div class="struk-wrap">
+          <div class="struk-card">
+            <img class="struk-logo" src="../assets/img/Logo%20plate.svg" alt="Sudut Biru">
+            <p class="struk-alamat">Jl. Pondok Labu Raya</p>
+            <div class="struk-meta">
+              <div><span>Transaksi</span><b id="strukKode">#BR-0192</b></div>
+              <div><span>Tanggal</span><b id="strukWaktu"></b></div>
+              <div><span>Kasir</span><b id="strukKasir"></b></div>
+            </div>
+            <hr class="struk-garis">
+            <div class="struk-baris struk-th"><span>ITEM</span><span>QTY</span><span>HARGA SATUAN</span></div>
+            <div class="struk-items" id="strukItems"></div>
+            <hr class="struk-garis">
+            <div class="struk-total">
+              <span class="t">TOTAL</span>
+              <span class="n"><small>Rp</small><b id="strukTotal"></b></span>
+            </div>
+            <div id="strukTunai" hidden>
+              <hr class="struk-garis tipis">
+              <div class="struk-bayar">
+                <div><span>Tunai Diterima</span><b id="strukDiterima"></b></div>
+                <div><span>Kembalian</span><b class="hijau" id="strukKembalian"></b></div>
+              </div>
+            </div>
+            <p class="struk-status" id="strukStatus"></p>
+            <div class="struk-foot">
+              <p>Terima kasih telah singgah.</p>
+              <small>Temukan Sudut Tenangmu</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions struk-actions">
+          <button type="button" class="btn-batal" id="btnCetak">Cetak struk</button>
+          <button type="button" class="btn-simpan" id="btnPesananBaru">+ Pesanan baru</button>
         </div>
       </div>
     </div>

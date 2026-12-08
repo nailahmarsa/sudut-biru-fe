@@ -290,12 +290,69 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   tombolProses.addEventListener('click', function () {
-    if (metode === 'tunai' && uangDiterima() < totalBayar) return;
-    // Sementara: tutup popup lalu kosongkan keranjang.
-    // Nanti di sini membuka popup struk (frame 04A / 04B).
-    modalBayar.hide();
+    const diterima = metode === 'tunai' ? uangDiterima() : totalBayar;
+    if (diterima < totalBayar) return;
+
+    // Simpan data transaksi untuk struk, lalu kosongkan keranjang
+    const transaksi = {
+      kode: kodePesanan(),
+      metode: metode,
+      items: keranjang.slice(),
+      total: totalBayar,
+      diterima: diterima,
+      kembali: diterima - totalBayar
+    };
     keranjang = [];
     tampilkanKeranjang();
+
+    // Tutup popup pembayaran dulu, baru tampilkan struk
+    modalBayarEl.addEventListener('hidden.bs.modal', function () {
+      tampilkanStruk(transaksi);
+    }, { once: true });
+    modalBayar.hide();
+  });
+
+  // ---------- Popup struk ----------
+  const modalStrukEl = document.getElementById('modalStruk');
+  const modalStruk = typeof bootstrap !== 'undefined' ? new bootstrap.Modal(modalStrukEl) : null;
+  let nomorPesanan = 192; // nomor pesanan aktif: #BR-0192
+  const kodePesanan = () => '#BR-' + String(nomorPesanan).padStart(4, '0');
+
+  function tampilkanStruk(t) {
+    const sekarang = new Date();
+    const tanggal = sekarang.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    const jam = sekarang.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    const tunai = t.metode === 'tunai';
+
+    document.getElementById('judulStruk').textContent = tunai ? 'Pembayaran Tunai berhasil' : 'Pembayaran QRIS berhasil';
+    document.getElementById('strukKode').textContent = t.kode;
+    document.getElementById('strukWaktu').textContent = tanggal + ' · ' + jam;
+    document.getElementById('strukKasir').textContent = document.querySelector('.profile-name').textContent.trim();
+    document.getElementById('strukItems').innerHTML = t.items.map((item) => `
+      <div class="struk-baris">
+        <span class="si-nama">${item.nama}</span>
+        <span class="si-qty">${item.jumlah}</span>
+        <span class="si-harga">${rupiah(item.harga)}</span>
+      </div>`).join('');
+    document.getElementById('strukTotal').textContent = t.total.toLocaleString('id-ID');
+    document.getElementById('strukTunai').hidden = !tunai;
+    document.getElementById('strukDiterima').textContent = rupiah(t.diterima);
+    document.getElementById('strukKembalian').textContent = rupiah(t.kembali);
+    document.getElementById('strukStatus').innerHTML =
+      (tunai ? 'TUNAI' : 'QRIS') + ' · LUNAS &nbsp;|&nbsp; Pajak sudah termasuk harga';
+    if (modalStruk) modalStruk.show();
+  }
+
+  document.getElementById('btnCetak').addEventListener('click', function () {
+    window.print(); // gaya cetak di kasir.css hanya mencetak bagian struk
+  });
+
+  // "+ Pesanan baru": nomor pesanan naik satu, keranjang sudah kosong
+  document.getElementById('btnPesananBaru').addEventListener('click', function () {
+    nomorPesanan += 1;
+    document.querySelector('.order-id').textContent = kodePesanan() + ' · Pesanan aktif';
+    document.getElementById('subBayar').textContent = 'Pesanan ' + kodePesanan() + ' · Pilih QRIS atau Tunai';
+    modalStruk.hide();
   });
 
   // ---------- Tampilan awal ----------
