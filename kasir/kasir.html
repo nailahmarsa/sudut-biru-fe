@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kasir | Sudut Biru</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/kasir.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+  <script src="../js/kasir/kasir.js" defer></script>
+</head>
+<body class="kasir-page">
+  <div class="kasir-layout">
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <img class="sidebar-logo" src="../assets/img/Logo%20plate.svg" alt="Sudut Biru">
+      <span class="workspace-tag">KASIR WORKSPACE</span>
+      <p class="sidebar-label">OPERASIONAL</p>
+      <nav class="sidebar-nav">
+        <a href="kasir.html" class="nav-item active"><i class="bi bi-display"></i>Kasir</a>
+        <a href="riwayat-shift.html" class="nav-item"><i class="bi bi-clock-history"></i>Riwayat shift</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile-box">
+          <i class="bi bi-person"></i>
+          <div>
+            <div class="profile-name">Feylisha</div>
+            <div class="profile-role">Kasir</div>
+          </div>
+        </div>
+        <a href="../login.html" class="nav-item logout"><i class="bi bi-box-arrow-left"></i>Keluar</a>
+      </div>
+    </aside>
+
+    <div class="kasir-main">
+
+      <!-- Top bar -->
+      <header class="topbar">
+        <div>
+          <div class="topbar-title">Sudut Biru &nbsp;/&nbsp; Pondok Labu</div>
+          <div class="topbar-date">Kamis, 19 November 2026</div>
+        </div>
+        <span class="shift-pill">● &nbsp;Shift aktif · 08.00–16.00</span>
+      </header>
+
+      <main class="kasir-content">
+
+        <!-- Katalog menu -->
+        <section class="catalog-col">
+          <h1 class="page-title">Kasir</h1>
+          <p class="page-sub">Racik pesanan, ciptakan senyuman.</p>
+
+          <div class="search-box">
+            <i class="bi bi-search"></i>
+            <input type="text" id="cariMenu" placeholder="Cari kopi, minuman, atau makanan...">
+            <button type="button" class="search-clear" aria-label="Hapus pencarian"><i class="bi bi-x-lg"></i></button>
+          </div>
+
+          <div class="filter-row">
+            <button type="button" class="filter-btn active" data-kategori="semua">Semua menu</button>
+            <button type="button" class="filter-btn" data-kategori="coffee">Coffee</button>
+            <button type="button" class="filter-btn" data-kategori="non-coffee">Non-Coffee</button>
+            <button type="button" class="filter-btn" data-kategori="bakery">Bakery</button>
+          </div>
+
+          <div class="list-head">
+            <span class="list-head-title">MENU FAVORIT</span>
+            <span class="list-head-count">6 menu</span>
+          </div>
+
+          <div class="catalog-scroll">
+            <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3">
+
+              <div class="col" data-kategori="coffee">
+                <article class="menu-card">
+                  <span class="status-badge ok">Tersedia</span>
+                  <img src="../assets/img/capuccino.png" alt="Cappuccino">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Cappuccino</h3>
+                    <p class="menu-meta">Coffee · Bahan siap</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 28.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Cappuccino">+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col" data-kategori="coffee">
+                <article class="menu-card">
+                  <span class="status-badge ok">Tersedia</span>
+                  <img src="../assets/img/americano.png" alt="Americano">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Americano</h3>
+                    <p class="menu-meta">Coffee · Bahan siap</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 22.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Americano">+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col" data-kategori="coffee">
+                <article class="menu-card">
+                  <span class="status-badge ok">Tersedia</span>
+                  <img src="../assets/img/cafe-latte.png" alt="Cafe latte">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Cafe latte</h3>
+                    <p class="menu-meta">Coffee · Bahan siap</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 30.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Cafe latte">+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col" data-kategori="non-coffee">
+                <article class="menu-card">
+                  <span class="status-badge ok">Tersedia</span>
+                  <img src="../assets/img/matcha.png" alt="Matcha latte">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Matcha latte</h3>
+                    <p class="menu-meta">Non-Coffee · Bahan siap</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 32.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Matcha latte">+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col" data-kategori="bakery">
+                <article class="menu-card">
+                  <span class="status-badge ok">8 pcs</span>
+                  <img src="../assets/img/croisant.png" alt="Butter croissant">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Butter croissant</h3>
+                    <p class="menu-meta">Bakery · Stok 8 pcs</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 20.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Butter croissant">+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <div class="col" data-kategori="non-coffee">
+                <article class="menu-card habis">
+                  <span class="status-badge out">Bahan habis</span>
+                  <img src="../assets/img/chocolate.png" alt="Chocolate">
+                  <div class="menu-card-body">
+                    <h3 class="menu-name">Chocolate</h3>
+                    <p class="menu-meta">Bubuk cokelat habis</p>
+                    <div class="menu-foot">
+                      <span class="menu-price">Rp 30.000</span>
+                      <button type="button" class="btn-add" aria-label="Tambah Chocolate" disabled>+</button>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+            </div>
+          </div>
+
+          <p class="scroll-hint">Gulir untuk menu lainnya ↓</p>
+          <p class="tax-note">Harga sudah termasuk pajak. Ketuk menu untuk menambahkan.</p>
+        </section>
+
+        <!-- Panel pesanan -->
+        <aside class="order-panel">
+          <div class="order-head">
+            <div>
+              <h2 class="order-title">Pesanan baru</h2>
+              <p class="order-id">#BR-0192 · Pesanan aktif</p>
+            </div>
+            <button type="button" class="order-reset">Reset</button>
+          </div>
+
+          <div class="order-items">
+            <div class="order-item">
+              <div class="order-item-name">Cappuccino</div>
+              <div class="order-item-row">
+                <span class="order-item-price">Rp 28.000</span>
+                <div class="order-ctrl">
+                  <button type="button" class="qty-btn minus" aria-label="Kurangi">−</button>
+                  <span class="qty">1</span>
+                  <button type="button" class="qty-btn plus" aria-label="Tambah">+</button>
+                  <button type="button" class="edit-btn" aria-label="Ubah pesanan"><i class="bi bi-pencil"></i></button>
+                </div>
+              </div>
+            </div>
+            <div class="order-item">
+              <div class="order-item-name">Cafe latte</div>
+              <div class="order-item-row">
+                <span class="order-item-price">Rp 30.000</span>
+                <div class="order-ctrl">
+                  <button type="button" class="qty-btn minus" aria-label="Kurangi">−</button>
+                  <span class="qty">1</span>
+                  <button type="button" class="qty-btn plus" aria-label="Tambah">+</button>
+                  <button type="button" class="edit-btn" aria-label="Ubah pesanan"><i class="bi bi-pencil"></i></button>
+                </div>
+              </div>
+            </div>
+            <div class="order-item">
+              <div class="order-item-name">Butter croissant</div>
+              <div class="order-item-row">
+                <span class="order-item-price">Rp 20.000</span>
+                <div class="order-ctrl">
+                  <button type="button" class="qty-btn minus" aria-label="Kurangi">−</button>
+                  <span class="qty">1</span>
+                  <button type="button" class="qty-btn plus" aria-label="Tambah">+</button>
+                  <button type="button" class="edit-btn" aria-label="Ubah pesanan"><i class="bi bi-pencil"></i></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="order-summary">
+            <div class="sum-row"><span class="sum-label">Subtotal</span><span class="sum-value" id="subtotal">Rp 78.000</span></div>
+            <div class="sum-row small"><span>Pajak</span><span>Termasuk harga</span></div>
+            <div class="sum-total">
+              <span>Total</span>
+              <span class="total-value" id="total">Rp 78.000</span>
+            </div>
+            <button type="button" class="btn-pay" id="btnBayar">Bayar sekarang &nbsp;→</button>
+          </div>
+        </aside>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Popup: Catatan Khusus Untuk Barista (custom menu) -->
+  <div class="modal fade" id="modalCatatan" tabindex="-1" aria-labelledby="judulCatatan" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content catatan-modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Tutup">×</button>
+        <h2 class="modal-heading" id="judulCatatan">Catatan Khusus Untuk Barista</h2>
+
+        <div class="opsi-grup" data-grup="gula">
+          <button type="button" class="opsi-btn" data-nilai="No Sugar">No Sugar</button>
+          <button type="button" class="opsi-btn" data-nilai="Less Sugar">Less Sugar</button>
+          <button type="button" class="opsi-btn" data-nilai="Normal Sugar">Normal Sugar</button>
+        </div>
+        <div class="opsi-grup" data-grup="es">
+          <button type="button" class="opsi-btn" data-nilai="No Ice">No Ice</button>
+          <button type="button" class="opsi-btn" data-nilai="Less Ice">Less Ice</button>
+          <button type="button" class="opsi-btn" data-nilai="Normal Ice">Normal Ice</button>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn-simpan" id="btnSimpanCatatan">Simpan &amp; kembali</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup: Pilih Pembayaran (QRIS / Tunai) -->
+  <div class="modal fade" id="modalBayar" tabindex="-1" aria-labelledby="judulBayar" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content bayar-modal">
+        <button type="button" class="modal-close" data-bs-dismiss="modal" aria-label="Tutup">×</button>
+        <h2 class="modal-heading" id="judulBayar">Pilih Pembayaran</h2>
+        <p class="modal-sub" id="subBayar">Pesanan #BR-0192 · Pilih QRIS atau Tunai</p>
+
+        <div class="pay-total">
+          <div class="pay-total-label">Total pembayaran</div>
+          <div class="pay-total-amount"><span class="rp">Rp</span><span id="payTotal">78.000</span></div>
+        </div>
+
+        <div class="pay-tabs">
+          <button type="button" class="pay-tab active" data-tab="qris">QRIS</button>
+          <button type="button" class="pay-tab" data-tab="tunai">Tunai (Cash)</button>
+        </div>
+
+        <!-- Tab QRIS -->
+        <div class="pay-pane" id="paneQris">
+          <div class="qr-box"><img src="../assets/img/qris-demo.svg" alt="QR demo pembayaran"></div>
+          <div class="qr-name">SUDUT BIRU</div>
+          <div class="qr-status">Menunggu pembayaran</div>
+          <p class="qr-hint">Pindai dengan aplikasi pembayaran pilihanmu.</p>
+          <p class="qr-demo">QR DEMO · BUKAN UNTUK PEMBAYARAN SUNGGUHAN</p>
+        </div>
+
+        <!-- Tab Tunai -->
+        <div class="pay-pane" id="paneTunai" hidden>
+          <label class="cash-label" for="uangDiterima">Uang Diterima Pelanggan</label>
+          <div class="cash-input">
+            <span>Rp</span>
+            <input type="text" id="uangDiterima" inputmode="numeric" autocomplete="off">
+          </div>
+          <div class="cash-quick" id="opsiUang"></div>
+          <div class="change-box" id="kotakKembalian">
+            <div class="change-label" id="labelKembalian">Kembalian Pelanggan</div>
+            <div class="change-amount" id="nilaiKembalian">Rp 0</div>
+          </div>
+          <div class="pay-summary">
+            <div><span>Total Tagihan</span><b id="sumTagihan">Rp 0</b></div>
+            <div><span>Tunai Diterima</span><b class="biru" id="sumDiterima">Rp 0</b></div>
+            <div><span>Kembalian</span><b class="hijau" id="sumKembalian">Rp 0</b></div>
+            <div><span>Metode &amp; Kasir</span><b class="abu">Tunai · Kasir 1</b></div>
+          </div>
+        </div>
+
+        <div class="modal-actions pay-actions">
+          <button type="button" class="btn-batal" data-bs-dismiss="modal">Batal</button>
+          <button type="button" class="btn-simpan" id="btnProsesBayar">Simulasikan pembayaran berhasil</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup: Struk transaksi (QRIS / Tunai) -->
+  <div class="modal fade" id="modalStruk" tabindex="-1" aria-labelledby="judulStruk" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content struk-modal">
+        <div class="struk-head">
+          <h2 class="modal-heading" id="judulStruk">Pembayaran QRIS berhasil</h2>
+          <p class="modal-sub">Transaksi tersimpan. Struk siap dicetak.</p>
+        </div>
+
+        <div class="struk-wrap">
+          <div class="struk-card">
+            <img class="struk-logo" src="../assets/img/Logo%20plate.svg" alt="Sudut Biru">
+            <p class="struk-alamat">Jl. Pondok Labu Raya</p>
+            <div class="struk-meta">
+              <div><span>Transaksi</span><b id="strukKode">#BR-0192</b></div>
+              <div><span>Tanggal</span><b id="strukWaktu"></b></div>
+              <div><span>Kasir</span><b id="strukKasir"></b></div>
+            </div>
+            <hr class="struk-garis">
+            <div class="struk-baris struk-th"><span>ITEM</span><span>QTY</span><span>HARGA SATUAN</span></div>
+            <div class="struk-items" id="strukItems"></div>
+            <hr class="struk-garis">
+            <div class="struk-total">
+              <span class="t">TOTAL</span>
+              <span class="n"><small>Rp</small><b id="strukTotal"></b></span>
+            </div>
+            <div id="strukTunai" hidden>
+              <hr class="struk-garis tipis">
+              <div class="struk-bayar">
+                <div><span>Tunai Diterima</span><b id="strukDiterima"></b></div>
+                <div><span>Kembalian</span><b class="hijau" id="strukKembalian"></b></div>
+              </div>
+            </div>
+            <p class="struk-status" id="strukStatus"></p>
+            <div class="struk-foot">
+              <p>Terima kasih telah singgah.</p>
+              <small>Temukan Sudut Tenangmu</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-actions struk-actions">
+          <button type="button" class="btn-batal" id="btnCetak">Cetak struk</button>
+          <button type="button" class="btn-simpan" id="btnPesananBaru">+ Pesanan baru</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
