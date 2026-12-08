@@ -1,0 +1,35 @@
+/* ===== V8: Profil Saya (Kasir) ===== */
+/* Profile navigation only: same default visual as the existing sidebar card. */
+.kasir-page #workspace a.profile-link { text-decoration:none; cursor:pointer; }
+.kasir-page #workspace a.profile-link:hover { color:var(--color-muted); }
+.kasir-page #workspace a.profile-link:focus-visible { outline:2px solid #2563eb; outline-offset:3px; }
+.profil-page #workspace { display:flex; height:100dvh; min-height:0; overflow:hidden; }
+.profil-page #workspace .sidebar { width:208px; flex:0 0 208px; display:flex; flex-direction:column; padding:30px 16px 24px; overflow:auto; }
+.profil-page #workspace .sidebar-logo { width:152px; height:auto; margin-left:8px; }
+.profil-page #workspace .sidebar-nav { flex-direction:column; gap:12px; }
+.profil-page #workspace .sidebar-bottom { margin-top:auto; }
+.profil-page #workspace .kasir-main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.profil-page #workspace .topbar { height:80px; flex:none; gap:12px; padding:0 24px; }
+.profil-page #profile-status { width:220px; max-width:100%; display:flex; align-items:center; min-height:32px; height:auto; line-height:1.5; padding:7px 12px; }
+.profil-page .profil-content { flex:1; min-height:0; min-width:0; overflow:auto; padding:24px; background:#f8fafc; }
+.profil-page .page-title { font-size:24px; line-height:1.25; font-weight:700; color:#0f172a; }
+.profil-page .page-sub { font-size:14px; line-height:20px; margin-top:8px; color:#64748b; }
+.profil-page .profil-card { box-sizing:border-box; min-height:455px; margin-top:34px; padding:24px 24px 56px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 2px 8px rgba(15,23,42,.04); }
+.profil-page .profil-card h2 { font-size:20px; line-height:26px; font-weight:600; color:#0f172a; }
+.profil-page .profil-role { margin-top:8px; font-size:12px; line-height:18px; color:#64748b; }
+.profil-page .profil-fields { display:grid; gap:28px; margin-top:36px; }
+.profil-page .profil-field { display:grid; gap:8px; min-width:0; }
+.profil-page .profil-field label { font-size:14px; line-height:20px; font-weight:500; color:#0f172a; }
+.profil-page .profil-field input { box-sizing:border-box; width:100%; min-width:0; height:48px; border:1px solid #e2e8f0; border-radius:8px; padding:0 16px; background:#fff; color:#64748b; font:400 14px Inter,sans-serif; }
+.profil-page .profil-field input:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+@media(max-width:991px) {
+  .profil-page #workspace { height:auto; min-height:100dvh; overflow:visible; flex-direction:column; }
+  .profil-page #workspace .sidebar { width:100%; flex:auto; padding:16px; }
+  .profil-page #workspace .sidebar-nav { flex-direction:row; flex-wrap:wrap; }
+  .profil-page #workspace .sidebar-bottom { display:flex; align-items:center; justify-content:space-between; padding-top:8px; }
+  .profil-page #workspace .profile-box { margin:0; padding:8px; }
+  .profil-page #workspace .kasir-main { overflow:visible; }
+  .profil-page #workspace .topbar { height:auto; min-height:64px; padding:12px 16px; flex-wrap:wrap; }
+  .profil-page .profil-content { padding:16px; overflow:visible; }
+  .profil-page .profil-card { margin-top:24px; min-height:0; padding:24px 20px 32px; }
+}
