@@ -259,6 +259,3 @@ Nama/NIM serta rincian kontribusi masing-masing anggota dicantumkan pada laporan
 - Font Awesome: https://fontawesome.com/
 - Bootstrap Icons: https://icons.getbootstrap.com/
 
-Pengembangan menggunakan bantuan ChatGPT untuk konsultasi, penyusunan/perbaikan sebagian kode, dan dokumentasi. Tim bertanggung jawab memahami, menyesuaikan, serta menguji implementasi sesuai ketentuan praktikum.
-
-Lisensi pustaka pihak ketiga mengikuti ketentuan masing-masing. Pastikan penggunaan foto dan logo sesuai izin sumbernya.
