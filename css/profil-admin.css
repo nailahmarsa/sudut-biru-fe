@@ -1,0 +1,55 @@
+/* Profil Admin */
+.pa-page { margin:0; background:#f8fafc; color:#0f172a; font:14px/1.5 Inter,sans-serif; }
+.pa-page *, .pa-page *::before, .pa-page *::after { box-sizing:border-box; }
+.pa-page [hidden] { display:none!important; }
+.pa-page a { text-decoration:none; }
+.pa-page :focus-visible { outline:3px solid #93c5fd; outline-offset:3px; }
+.pa-layout { display:flex; height:100dvh; overflow:hidden; }
+
+/* Sidebar */
+.pa-sidebar { width:208px; flex:0 0 208px; display:flex; flex-direction:column; padding:30px 16px 24px; background:#fff; border-right:1px solid #e2e8f0; overflow-y:auto; }
+.pa-logo { width:152px; max-width:100%; height:auto; margin:0 8px 26px; }
+.pa-tag { margin:0 8px; padding:7px 12px; border-radius:6px; background:#eff6ff; color:#2563eb; font-size:11px; font-weight:600; }
+.pa-label { margin:26px 8px 14px; color:#64748b; font-size:12px; }
+.pa-nav { display:flex; flex-direction:column; gap:12px; }
+.pa-nav a, .pa-logout { display:flex; align-items:center; gap:12px; padding:12px; min-height:44px; border:0; border-radius:8px; background:transparent; color:#64748b; font:inherit; text-align:left; }
+.pa-nav i, .pa-logout i { width:20px; text-align:center; }
+.pa-nav a:hover, .pa-logout:hover { color:#2563eb; background:#eff6ff; }
+.pa-bottom { margin-top:auto; padding-top:28px; }
+.pa-profile { display:flex; align-items:center; gap:12px; padding:14px; border-radius:8px; background:#eff6ff; color:#0f172a; }
+.pa-profile div { min-width:0; }
+.pa-profile strong { display:block; font-size:14px; overflow-wrap:anywhere; }
+.pa-profile small { display:block; margin-top:8px; color:#64748b; font-size:12px; }
+.pa-logout { width:100%; margin-top:12px; cursor:pointer; }
+
+/* Header */
+.pa-main { flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; }
+.pa-topbar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:80px; padding:16px 24px; background:#fff; border-bottom:1px solid #e2e8f0; }
+.pa-topbar strong { font-size:14px; font-weight:600; }
+.pa-topbar p { margin:4px 0 0; color:#64748b; font-size:12px; }
+.pa-badge { padding:7px 12px; border-radius:6px; color:#2563eb; background:#eff6ff; font-size:12px; white-space:nowrap; }
+
+/* Kartu profil */
+.pa-content { flex:1; min-height:0; overflow:auto; padding:24px; }
+.pa-content h1 { margin:0; font-size:24px; line-height:1.25; font-weight:700; }
+.pa-subtitle { margin:8px 0 0; color:#64748b; font-size:14px; }
+.pa-card { margin-top:34px; min-height:455px; padding:24px 24px 56px; border:1px solid #e2e8f0; border-radius:12px; background:#fff; box-shadow:0 2px 8px #0f172a0a; }
+.pa-card h2 { margin:0; font-size:20px; line-height:26px; font-weight:600; }
+.pa-role { margin:8px 0 0; font-size:12px; color:#64748b; }
+.pa-fields { display:grid; gap:28px; margin-top:36px; }
+.pa-fields > div { min-width:0; }
+.pa-fields label { display:block; margin-bottom:8px; font-weight:500; }
+.pa-fields input { width:100%; min-width:0; height:48px; padding:0 16px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#64748b; font:400 14px Inter,sans-serif; }
+
+/* Tablet dan HP */
+@media(max-width:991px) {
+  .pa-layout { height:auto; min-height:100dvh; flex-direction:column; overflow:visible; }
+  .pa-sidebar { width:100%; flex:auto; padding:16px; border-right:0; border-bottom:1px solid #e2e8f0; }
+  .pa-logo { margin:0 0 12px; }.pa-tag { align-self:flex-start; margin:0 0 12px; }.pa-label { display:none; }
+  .pa-nav { flex-direction:row; flex-wrap:wrap; gap:6px; }
+  .pa-bottom { display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:16px; }
+  .pa-logout { width:auto; margin:0; }.pa-main { overflow:visible; }
+  .pa-content { overflow:visible; padding:20px 16px; }
+  .pa-card { min-height:0; margin-top:24px; padding:24px 20px 32px; }
+  .pa-topbar { flex-wrap:wrap; padding:16px; }
+}
