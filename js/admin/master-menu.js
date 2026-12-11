@@ -94,7 +94,7 @@
       info.append(name, code); item.append(photo, info); first.append(item);
       row.insertCell().textContent = menu.kategori; row.insertCell().textContent = money(menu.harga);
       const actions = document.createElement("div"); actions.className = "menu-actions";
-      [ ["Edit", "menu-edit", () => openMenu(menu)], ["Nonaktifkan", "menu-delete", () => openDelete(menu)] ].forEach(([label, className, handler]) => {
+      [ ["Edit", "menu-edit", () => openMenu(menu)], ["Nonaktifkan", "menu-delete", () => openDelete(menu)], ["Hapus", "menu-delete", () => openDelete(menu, true)] ].forEach(([label, className, handler]) => {
         const button = document.createElement("button"); button.type = "button"; button.className = className; button.textContent = label; button.setAttribute("aria-label", `${label} ${menu.nama_menu}`); button.disabled = label === "Nonaktifkan" && !menu.is_active; button.addEventListener("click", handler); actions.append(button);
       }); row.insertCell().append(actions);
     });
@@ -119,7 +119,7 @@
     return Number(value.replaceAll(".", ""));
   }
   // Kontrak usulan BE. Endpoint create menyimpan menu dan resep dalam satu transaksi.
-  const recipeApi = { inventory: "/inventory/index.php", createMenu: "/menus/create-with-recipe.php" };
+  const recipeApi = { inventory: "/inventory/index.php", register: "/inventory/create.php", createMenu: MENU_API.create };
   const registeredIds = new Set();
   let ingredients = [];
   let inventoryVersion = 0;
@@ -127,7 +127,7 @@
 
   function ingredientOptions(select, selected) {
     select.replaceChildren(new Option("Pilih bahan…", ""));
-    for (const item of ingredients) select.add(new Option(item.nama_bahan, String(item.id)));
+    for (const item of ingredients) select.add(new Option(item.nama_item, String(item.id)));
     select.value = selected;
   }
 
@@ -179,8 +179,8 @@
     try {
       const data = await request(recipeApi.inventory);
       if (version !== inventoryVersion) return;
-      if (!Array.isArray(data?.ingredients) || !data.ingredients.every(validIngredient)) throw new Error("Format daftar bahan belum sesuai API.");
-      ingredients = data.ingredients;
+      if (!Array.isArray(data?.items) || !data.items.every(validIngredient)) throw new Error("Format daftar bahan belum sesuai API.");
+      ingredients = data.items;
       $("add-row").disabled = !ingredients.length;
       $("register-open").disabled = false;
       $("ingredient-status").textContent = ingredients.length ? "Satuan mengikuti bahan yang dipilih." : "Belum ada bahan. Daftarkan bahan pertama.";
@@ -192,7 +192,7 @@
     }
   }
   function validIngredient(item) {
-    return item && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.nama_bahan === "string" && typeof item.satuan === "string";
+    return item && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.nama_item === "string" && typeof item.satuan === "string";
   }
   function toggleRegistration(open) {
     $("ingredient-box").hidden = !open;
@@ -220,20 +220,20 @@
     $("menu-fields").disabled = true;
     $("close-menu").disabled = true;
     try {
-      const data = await request(recipeApi.inventory, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_bahan: name, satuan: $("ingredient-unit").value, stok_minimum: minimum }) });
-      if (!validIngredient(data?.ingredient)) throw new Error("Periksa hasil registrasi pada halaman stok. Respons bahan belum sesuai API.");
-      registeredIds.add(String(data.ingredient.id));
-      ingredients.push(data.ingredient);
+      const data = await request(recipeApi.register, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_item: name, satuan: $("ingredient-unit").value, minimum_stok: minimum }) });
+      if (!validIngredient(data?.item)) throw new Error("Periksa hasil registrasi pada halaman stok. Respons bahan belum sesuai API.");
+      registeredIds.add(String(data.item.id));
+      ingredients.push(data.item);
       const selects = Array.from($("recipe-rows").querySelectorAll("select"));
       for (const select of selects) ingredientOptions(select, select.value);
       const blank = selects.find(select => !select.value && !select.closest("tr").querySelector("input").value);
       if (blank) blank.closest("tr").remove();
-      const row = addIngredient(String(data.ingredient.id));
+      const row = addIngredient(String(data.item.id));
       toggleRegistration(false);
       $("ingredient-name").value = "";
       $("ingredient-min").value = "";
       $("add-row").disabled = false;
-      $("ingredient-status").textContent = `✓ ${data.ingredient.nama_bahan} terdaftar dan sudah masuk ke resep ini. Isi takaran per porsi.`;
+      $("ingredient-status").textContent = `✓ ${data.item.nama_item} terdaftar dan sudah masuk ke resep ini. Isi takaran per porsi.`;
       requestAnimationFrame(() => row.querySelector("input").focus());
     } catch (error) { $("ingredient-status").textContent = error.message; }
     finally { registering = false; $("menu-fields").disabled = false; $("close-menu").disabled = false; }
@@ -285,9 +285,14 @@
   $("close-menu").addEventListener("click", () => { if (!menuState.busy) $("menu-dialog").close(); });
   $("menu-dialog").addEventListener("close", () => { ++menuState.photoVersion; menuState.photoPending = false; releasePreview(); menuState.file = null; showPreview(""); $("add-menu").focus(); });
   $("menu-price").addEventListener("blur", () => { const value = parsePrice($("menu-price").value); if (Number.isSafeInteger(value) && value > 0 && value <= 999999999) $("menu-price").value = new Intl.NumberFormat("id-ID").format(value); });
-  function openDelete(menu) {
+  function openDelete(menu, permanent = false) {
     if (menuState.busy) return;
-    menuState.deleting = menu.id; $("delete-description").textContent = `Nonaktifkan “${menu.nama_menu}”? Menu tidak akan muncul di POS Kasir; riwayat transaksi tetap tersimpan.`;
+    menuState.deleting = menu.id;
+    menuState.permanent = permanent;
+    $("delete-title").textContent = permanent ? "Hapus menu permanen?" : "Nonaktifkan menu?";
+    $("confirm-delete").textContent = permanent ? "Hapus permanen" : "Nonaktifkan";
+    $("delete-note").textContent = permanent ? "Menu dan resep akan dihapus. Menu yang pernah dipesan hanya bisa dinonaktifkan." : "Menu bisa diaktifkan kembali lewat Edit.";
+    $("delete-description").textContent = permanent ? `Hapus “${menu.nama_menu}”?` : `Nonaktifkan “${menu.nama_menu}”? Menu tidak akan muncul di POS Kasir; riwayat transaksi tetap tersimpan.`;
     $("delete-message").textContent = ""; $("delete-dialog").showModal(); $("cancel-delete").focus();
   }
   async function mutateMenu(path, body, dialog, message, method = "POST") {
@@ -334,20 +339,25 @@
         return;
       }
       const resep = Array.from($("recipe-rows").rows, row => ({
-        bahan_id: Number(row.querySelector("select").value),
-        takaran: row.querySelector("input").valueAsNumber
+        inventory_item_id: Number(row.querySelector("select").value),
+        jumlah_bahan: row.querySelector("input").valueAsNumber
       }));
-      if (!resep.length || resep.some(line => !line.bahan_id || !Number.isFinite(line.takaran) || line.takaran <= 0) || new Set(resep.map(line => line.bahan_id)).size !== resep.length) {
+      if (!resep.length || resep.some(line => !line.inventory_item_id || !Number.isFinite(line.jumlah_bahan) || line.jumlah_bahan <= 0) || new Set(resep.map(line => line.inventory_item_id)).size !== resep.length) {
         $("menu-form-message").textContent = "Pilih minimal satu bahan, isi takaran positif, dan gunakan satu baris per bahan.";
         return;
       }
-      body.append("resep", JSON.stringify(resep));
+      body.append("recipes", JSON.stringify(resep));
       mutateMenu(recipeApi.createMenu, body, "menu-dialog", "menu-form-message");
       return;
     }
     mutateMenu(MENU_API.update, menuState.file ? body : Object.fromEntries([...body].map(([key, value]) => [key, ["id", "harga", "is_active", "is_favorit"].includes(key) ? Number(value) : value])), "menu-dialog", "menu-form-message");
   });
-  $("confirm-delete").addEventListener("click", () => { if (menuState.deleting !== null) mutateMenu(MENU_API.remove, { id: menuState.deleting }, "delete-dialog", "delete-message", "DELETE"); });
+  $("confirm-delete").addEventListener("click", () => { if (menuState.deleting === null) return;
+    if (menuState.permanent) {
+      mutateMenu(MENU_API.remove, { id: menuState.deleting }, "delete-dialog", "delete-message", "DELETE");
+    } else {
+      mutateMenu(MENU_API.update, { id: menuState.deleting, is_active: 0 }, "delete-dialog", "delete-message", "POST");
+    } });
   $("cancel-menu").addEventListener("click", () => $("menu-dialog").close());
   $("cancel-delete").addEventListener("click", () => $("delete-dialog").close());
   ["menu-dialog", "delete-dialog"].forEach(id => $(id).addEventListener("cancel", event => { if (menuState.busy || registering) event.preventDefault(); }));
@@ -355,6 +365,7 @@
   $("menu-search").addEventListener("input", renderMenus); $("menu-category").addEventListener("change", renderMenus);
   $("clear-search").addEventListener("click", () => { $("menu-search").value = ""; renderMenus(); $("menu-search").focus(); });
   $("menu-refresh").addEventListener("click", refresh);
+
 
   updateClock(); setInterval(updateClock, 1000); refresh();
 })();

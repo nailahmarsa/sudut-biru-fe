@@ -1,7 +1,6 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  // restock: usulan kontrak GET riwayat masuk dan POST stok masuk.
   const ENDPOINT = { list: "/inventory/index.php", history: "/inventory/history.php", restock: "/inventory/restock.php" };
   const state = { items: null, last: null, csrf: "", user: null, busy: false, stopped: false, missing: false, timer: null, controller: null, version: 0, pending: null, optionsKey: "" };
   const num = n => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(n);
@@ -100,7 +99,7 @@
       $("restock-message").textContent = "Periksa bahan, jumlah positif, supplier, dan sesi Admin.";
       return;
     }
-    const body = { item_id: item.id, jumlah, supplier, catatan: $("note").value.trim() };
+    const body = { inventory_item_id: item.id, jumlah, supplier, keterangan: $("note").value.trim() };
     state.busy = true;
     clearTimeout(state.timer);
     ++state.version;
@@ -128,7 +127,7 @@
     try {
       await session(controller.signal); if (version !== state.version) return;
       
-      const results = await Promise.allSettled([request(ENDPOINT.list, { signal: controller.signal }), request(ENDPOINT.history, { signal: controller.signal }), request(ENDPOINT.restock, { signal: controller.signal })]);
+      const results = await Promise.allSettled([request(ENDPOINT.list, { signal: controller.signal }), request(ENDPOINT.history + "?tipe_perubahan=penjualan", { signal: controller.signal }), request(ENDPOINT.history + "?tipe_perubahan=restock", { signal: controller.signal })]);
       if (version !== state.version || state.stopped) return;
       try {
         if (results[0].status === "rejected") throw results[0].reason;

@@ -51,8 +51,12 @@
       foot.append(node('span',money(m.harga),'menu-price'),add);body.append(foot);article.append(body);col.append(article);grid.append(col);
     });buttons();
   }
-  function addMenu(menu){if(locked())return;const item={menu_id:menu.id,qty:1,sugar_level:menu.kategori==='Bakery'?null:'normal',ice_level:menu.kategori==='Bakery'?null:'normal',catatan_barista:''};
-    if(menu.kategori!=='Bakery'){editItem(null,item,menu.nama_menu);return;}
+  function drinkOptions(menu) {
+    return ['coffee','non-coffee'].includes(String(menu?.kategori || '').trim().toLowerCase())
+      && flag(menu.allow_sugar_modifier ?? true) && flag(menu.allow_ice_modifier ?? true);
+  }
+  function addMenu(menu){if(locked())return;const item={menu_id:menu.id,qty:1,sugar_level:drinkOptions(menu)?'normal':null,ice_level:drinkOptions(menu)?'normal':null,catatan_barista:''};
+    if(drinkOptions(menu)){editItem(null,item,menu.nama_menu);return;}
     action(async()=>{const candidate=structuredClone(cart),same=candidate.find(i=>i.menu_id===item.menu_id&&i.sugar_level===item.sugar_level&&i.ice_level===item.ice_level&&!i.catatan_barista);if(same)same.qty++;else candidate.push(item);await validate(candidate);message('Keranjang diperiksa oleh server.');});
   }
   function changeQty(index,delta){if(locked())return;action(async()=>{const c=structuredClone(cart);c[index].qty+=delta;await validate(c.filter(i=>i.qty>0));});}
@@ -62,14 +66,14 @@
     if(!item)return;
     mode='modifier';
     // Bakery does not support sugar/ice; preserve its existing editor.
-    if(item.sugar_level===null){
+    if(!drinkOptions(menus.find(menu => String(menu.id) === String(item.menu_id)))){
       showDialog('Custom '+(name||item.nama_menu),'Simpan',()=>action(async()=>{
-        const next={...item,qty:Number($('item-qty').value),catatan_barista:$('item-note').value.trim()};
+        const next={...item,sugar_level:null,ice_level:null,qty:Number($('item-qty').value),catatan_barista:$('item-note').value.trim()};
         if(!Number.isInteger(next.qty)||next.qty<1||next.qty>999)throw new Error('Jumlah harus 1–999.');
         const c=structuredClone(cart);if(index===null)c.push(next);else c[index]=next;await validate(c);dialog.close();
       }));
       const qty=field('Jumlah','number','item-qty',item.qty);qty.min=1;qty.max=999;
-      const note=field('Catatan barista (opsional)','text','item-note',item.catatan_barista||'');note.maxLength=64;
+      const note=field('Catatan pesanan (opsional)','text','item-note',item.catatan_barista||'');note.maxLength=64;
       return;
     }
     // Figma: two rows of three options, without quantity or text fields.
