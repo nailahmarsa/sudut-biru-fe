@@ -8,9 +8,9 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="../css/admin.css?v=4">
+  <link rel="stylesheet" href="../css/admin.css?v=recipe2">
   <script src="../js/config.js?v=full-20261208" defer></script>
-  <script src="../js/admin/master-menu.js?v=full-20261208" defer></script>
+  <script src="../js/admin/master-menu.js?v=recipe2" defer></script>
 </head>
 <body class="admin-page">
   <div id="session-panel" class="container py-5">
@@ -28,7 +28,7 @@
       <nav aria-label="Navigasi Admin">
         <a class="nav-item" href="dashboard-admin.html"><i class="fa-solid fa-table-cells-large" aria-hidden="true"></i>Dashboard</a>
         <a class="nav-item active" href="master-menu.html" aria-current="page"><i class="fa-solid fa-rectangle-list" aria-hidden="true"></i>Master menu</a>
-        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & pemakaian</a>
+        <a class="nav-item" href="stok-restock.html"><i class="fa-solid fa-cube" aria-hidden="true"></i>Stok & restock</a>
         <a class="nav-item" href="laporan.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i>Laporan</a>
         <a class="nav-item" href="kelola-staf.html"><i class="fa-solid fa-users" aria-hidden="true"></i>Kelola staf</a>
       </nav>
@@ -65,6 +65,7 @@
     <form id="menu-form">
       <header class="menu-modal-heading"><h2 id="menu-dialog-title">Tambah menu</h2><p id="menu-dialog-subtitle">Lengkapi detail menu untuk katalog cafe.</p><button type="button" id="close-menu" class="menu-modal-close" aria-label="Tutup form menu">×</button></header>
       <fieldset id="menu-fields">
+        <div class="recipe-layout"><section><h3 class="recipe-heading">Informasi menu</h3>
         <div class="menu-modal-field"><label class="form-label" for="menu-code">Kode menu</label><input id="menu-code" class="form-control" maxlength="20" pattern="[A-Za-z0-9-]+" placeholder="BR-007" required><small class="text-secondary">Kode unik; tidak dapat diubah setelah disimpan.</small></div>
         <div class="menu-modal-field"><label class="form-label" for="menu-name">Nama menu</label><input id="menu-name" class="form-control" maxlength="100" placeholder="Signature latte" required></div>
         <div class="menu-modal-field"><label class="form-label" for="menu-type">Kategori</label><select id="menu-type" class="form-select"><option>Coffee</option><option>Non-Coffee</option><option>Bakery</option></select></div>
@@ -72,7 +73,24 @@
         <div class="menu-modal-photo"><label class="form-label" for="menu-photo">Foto menu</label><div class="menu-photo-picker"><div class="menu-photo-preview"><img id="menu-photo-preview" alt="Pratinjau foto menu" hidden><span id="menu-photo-empty">Belum ada foto</span></div><div class="menu-photo-controls"><input id="menu-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" id="choose-menu-photo" class="btn menu-ghost-button">Pilih foto menu</button><p id="menu-photo-note">JPG, PNG, atau WebP · Maks. 2 MB.</p><p id="menu-photo-error" role="status"></p></div></div></div>
         <div class="form-check mt-3"><input id="menu-favorite" class="form-check-input" type="checkbox"><label for="menu-favorite" class="form-check-label">Menu favorit</label></div>
         <div id="menu-active-field" class="form-check mt-2" hidden><input id="menu-active" class="form-check-input" type="checkbox"><label for="menu-active" class="form-check-label">Menu aktif</label></div>
-        <p class="small text-secondary mt-3">Menu baru dapat dijual setelah resep SOP dan bahan tersedia.</p>
+        </section>
+        <section id="recipe-panel">
+          <h3 class="recipe-heading">Resep per porsi</h3>
+          <p>Pilih bahan dari persediaan atau daftarkan bahan baru.</p>
+          <div class="recipe-scroll"><table class="recipe-table"><thead><tr><th>Bahan</th><th>Takaran</th><th>Satuan</th><th><span class="visually-hidden">Aksi</span></th></tr></thead><tbody id="recipe-rows"></tbody></table></div>
+          <div class="recipe-actions"><button type="button" class="btn btn-outline-primary" id="add-row">+ Tambah bahan resep</button>
+          <button type="button" class="btn btn-outline-primary" id="register-open" aria-expanded="false" aria-controls="ingredient-box">+ Registrasi bahan baru</button></div>
+          <p id="ingredient-status" role="status"></p><button type="button" id="reload-ingredients" class="btn btn-link" hidden>Muat ulang bahan</button>
+          <p class="recipe-help">Bahan belum ada? Daftarkan di sini atau buka <a href="stok-restock.html" target="_blank" rel="noopener">Stok &amp; pemakaian</a>.</p>
+          <div id="ingredient-box" class="ingredient-box" hidden>
+            <div class="recipe-box-head"><strong>Registrasi bahan baku baru</strong><button type="button" class="btn btn-sm btn-light" id="register-close">Tutup ×</button></div>
+            <label for="ingredient-name">Nama bahan</label><input class="form-control" id="ingredient-name" maxlength="100">
+            <label for="ingredient-unit">Satuan dasar</label><select class="form-select" id="ingredient-unit"><option value="gram">Gram</option><option value="ml">Mililiter</option><option value="pcs">Pcs</option></select>
+            <label for="ingredient-min">Stok minimum (<span id="min-unit">gram</span>)</label><input class="form-control" id="ingredient-min" type="number" min="0" step="any" disabled>
+            <p>Stok awal 0. Catat penambahan stok melalui Stok &amp; Restock.</p>
+            <button type="button" class="btn btn-primary" id="register-save">Simpan bahan dan masukkan ke resep</button>
+          </div>
+        </section></div>
         <footer class="menu-modal-footer"><button type="button" class="btn menu-ghost-button" id="cancel-menu">Batal</button><button type="submit" class="btn btn-primary" id="save-menu">Simpan menu</button></footer>
       </fieldset>
       <p id="menu-form-message" role="status"></p>

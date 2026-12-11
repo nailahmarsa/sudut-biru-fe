@@ -1,15 +1,15 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  // Inventory hanya baca, sesuai kontrak BE.
-  const ENDPOINT = { list: "/inventory/index.php", history: "/inventory/history.php" };
+  // restock: usulan kontrak GET riwayat masuk dan POST stok masuk.
+  const ENDPOINT = { list: "/inventory/index.php", history: "/inventory/history.php", restock: "/inventory/restock.php" };
   const state = { items: null, last: null, csrf: "", user: null, busy: false, stopped: false, missing: false, timer: null, controller: null, version: 0, pending: null, optionsKey: "" };
   const num = n => new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 }).format(n);
   const date = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", year: "numeric", month: "long", day: "numeric" });
   const time = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
   const historyDate = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", year: "numeric", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   const unit = item => item.satuan === "g" ? "gram" : item.satuan;
-  const status = item => item.stok <= 0 ? ["Habis", "stock-empty"] : item.stok <= item.minimum_stok ? ["Menipis", "stock-low"] : ["Tersedia", "stock-ok"];
+  const status = item => item.stok <= 0 ? ["Habis", "stock-empty"] : item.stok <= item.minimum_stok ? ["Kritis", "stock-low"] : ["Tersedia", "stock-ok"];
   function clock() { const now = new Date(); $("today-text").textContent = `${date.format(now)} · ${time.format(now)} WIB`; }
   function deny(message) { state.stopped = true; state.user = null; $("admin-app").hidden = true; $("session-panel").hidden = false; $("session-message").textContent = message; $("retry-session").hidden = true; }
   async function request(path, options = {}) {
@@ -37,8 +37,22 @@
     state.items = data.items;
     $("stock-total").textContent = `${data.summary.total_items} item`;
     $("stock-breakdown").textContent = `${data.summary.tersedia} tersedia · ${data.summary.menipis} menipis · ${data.summary.habis} habis`;
-    $("stock-low-count").textContent = `${data.summary.menipis} item`;
-    $("stock-empty-count").textContent = `${data.summary.habis} item`;
+    for (const [key, pattern] of [["cup", /\bcup\b/i], ["choco", /cok[e]?lat|cocoa|chocolate/i]]) {
+      const item = data.items.find(i => pattern.test(i.nama_item));
+      $(key + "-qty").textContent = item ? num(item.stok) + " " + unit(item) : "—";
+      $(key + "-note").textContent = item ? item.nama_item + " · " + status(item)[0] + " · Minimum " + num(item.minimum_stok) + " " + unit(item) : "Item belum ditemukan.";
+    }
+    const select = $("stock-item");
+    const key = JSON.stringify(data.items.map(i => [i.id, i.nama_item]));
+    if (state.optionsKey !== key) {
+      const previous = select.value;
+      select.replaceChildren(new Option("Pilih bahan / bakery", ""));
+      for (const item of data.items) select.add(new Option(item.nama_item, String(item.id)));
+      select.value = previous;
+      state.optionsKey = key;
+    }
+    updateUnit();
+    $("restock-fields").disabled = !data.items.length || state.busy;
     $("stock-rows").replaceChildren();
     if (!data.items.length) emptyRow("stock-rows", "Belum ada persediaan yang terdaftar.");
     data.items.forEach(item => {
@@ -57,6 +71,55 @@
       [h.created_at, h.nama_item, `${num(h.jumlah_perubahan)} ${h.satuan}`, h.no_pesanan || "—", h.nama_staf || "—"].forEach(value => { row.insertCell().textContent = value; });
     });
   }
+  function selectedItem() {
+    return state.items?.find(item => String(item.id) === $("stock-item").value);
+  }
+  function updateUnit() {
+    const item = selectedItem();
+    $("amount-unit").textContent = item ? "(" + unit(item) + ")" : "";
+    $("stock-amount").step = item?.satuan === "pcs" ? "1" : "any";
+  }
+  function incomingHistory(data) {
+    if (!Array.isArray(data?.movements)) throw new Error("Format riwayat masuk belum sesuai.");
+    $("incoming").replaceChildren();
+    for (const entry of data.movements) {
+      const row = $("incoming").insertRow();
+      for (const value of [entry.created_at, entry.nama_item, "+" + num(entry.jumlah_perubahan) + " " + entry.satuan, entry.supplier, entry.nama_staf]) {
+        row.insertCell().textContent = value ?? "—";
+      }
+    }
+    if (!data.movements.length) emptyRow("incoming", "Belum ada stok masuk.");
+  }
+  $("stock-item").addEventListener("change", updateUnit);
+  $("restock-form").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (state.busy || state.stopped) return;
+    const item = selectedItem(), jumlah = $("stock-amount").valueAsNumber;
+    const supplier = $("supplier").value.trim();
+    if (!item || !Number.isFinite(jumlah) || jumlah <= 0 || !supplier || !state.csrf) {
+      $("restock-message").textContent = "Periksa bahan, jumlah positif, supplier, dan sesi Admin.";
+      return;
+    }
+    const body = { item_id: item.id, jumlah, supplier, catatan: $("note").value.trim() };
+    state.busy = true;
+    clearTimeout(state.timer);
+    ++state.version;
+    state.controller?.abort();
+    $("restock-fields").disabled = true;
+    $("restock-message").textContent = "Menyimpan stok masuk…";
+    try {
+      await request(ENDPOINT.restock, { method: "POST", credentials: "include", signal: AbortSignal.timeout(15000), headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify(body) });
+      event.target.reset();
+      updateUnit();
+      $("restock-message").textContent = "Stok masuk tersimpan.";
+    } catch (error) {
+      $("restock-message").textContent = error.message + " Periksa riwayat sebelum mengirim ulang.";
+    } finally {
+      state.busy = false;
+      $("restock-fields").disabled = !state.items?.length;
+      refresh(true);
+    }
+  });
   async function refresh(manual = false) {
     if (state.busy || state.stopped || document.hidden) return;
     if (manual) state.missing = false;
@@ -65,13 +128,18 @@
     try {
       await session(controller.signal); if (version !== state.version) return;
       
-      const results = await Promise.allSettled([request(ENDPOINT.list, { signal: controller.signal }), request(ENDPOINT.history, { signal: controller.signal })]);
+      const results = await Promise.allSettled([request(ENDPOINT.list, { signal: controller.signal }), request(ENDPOINT.history, { signal: controller.signal }), request(ENDPOINT.restock, { signal: controller.signal })]);
       if (version !== state.version || state.stopped) return;
       try {
         if (results[0].status === "rejected") throw results[0].reason;
         render(validate(results[0].value)); state.last = new Date();
         $("stock-sync").textContent = `Diperbarui ${time.format(state.last)} WIB · pembaruan otomatis setiap 5 detik`;
       } catch (error) { $("stock-sync").textContent = error.message + (state.last ? " Menampilkan data terakhir; belum diperbarui." : " Data belum tersedia."); }
+      try {
+        if (results[2].status === "rejected") throw results[2].reason;
+        incomingHistory(results[2].value);
+        $("incoming-sync").textContent = "";
+      } catch (error) { $("incoming-sync").textContent = error.message + " Riwayat masuk belum diperbarui."; }
       try {
         if (results[1].status === "rejected") throw results[1].reason;
         renderHistory(results[1].value); $("history-sync").textContent = `Diperbarui ${time.format(new Date())} WIB`;

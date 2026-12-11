@@ -118,10 +118,140 @@
     if (!/^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/.test(value)) return NaN;
     return Number(value.replaceAll(".", ""));
   }
+  // Kontrak usulan BE. Endpoint create menyimpan menu dan resep dalam satu transaksi.
+  const recipeApi = { inventory: "/inventory/index.php", createMenu: "/menus/create-with-recipe.php" };
+  const registeredIds = new Set();
+  let ingredients = [];
+  let inventoryVersion = 0;
+  let registering = false;
+
+  function ingredientOptions(select, selected) {
+    select.replaceChildren(new Option("Pilih bahan…", ""));
+    for (const item of ingredients) select.add(new Option(item.nama_bahan, String(item.id)));
+    select.value = selected;
+  }
+
+  function addIngredient(selected = "") {
+    const row = $("recipe-rows").insertRow();
+    const select = document.createElement("select");
+    select.className = "form-select";
+    select.setAttribute("aria-label", "Bahan resep");
+    select.required = true;
+    ingredientOptions(select, selected);
+    const ingredientCell = row.insertCell();
+    const badge = document.createElement("span");
+    badge.className = "recipe-new";
+    badge.textContent = "Baru";
+    ingredientCell.append(select, badge);
+    const qty = document.createElement("input");
+    qty.type = "number";
+    qty.className = "form-control";
+    qty.setAttribute("aria-label", "Takaran per porsi");
+    qty.min = "0";
+    qty.step = "any";
+    qty.required = true;
+    qty.placeholder = "0";
+    row.insertCell().append(qty);
+    const unit = row.insertCell();
+    function syncUnit() {
+      badge.hidden = !registeredIds.has(select.value);
+      unit.textContent = ingredients.find(item => String(item.id) === select.value)?.satuan || "—";
+      qty.step = unit.textContent === "pcs" ? "1" : "any";
+    }
+    syncUnit();
+    select.addEventListener("change", syncUnit);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "btn btn-sm btn-outline-danger";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "Hapus baris bahan");
+    remove.onclick = () => row.remove();
+    row.insertCell().append(remove);
+    return row;
+  }
+
+  async function loadIngredients() {
+    const version = ++inventoryVersion;
+    $("ingredient-status").textContent = "Memuat persediaan…";
+    $("add-row").disabled = true;
+    $("register-open").disabled = true;
+    $("reload-ingredients").hidden = true;
+    try {
+      const data = await request(recipeApi.inventory);
+      if (version !== inventoryVersion) return;
+      if (!Array.isArray(data?.ingredients) || !data.ingredients.every(validIngredient)) throw new Error("Format daftar bahan belum sesuai API.");
+      ingredients = data.ingredients;
+      $("add-row").disabled = !ingredients.length;
+      $("register-open").disabled = false;
+      $("ingredient-status").textContent = ingredients.length ? "Satuan mengikuti bahan yang dipilih." : "Belum ada bahan. Daftarkan bahan pertama.";
+      if (ingredients.length) addIngredient();
+    } catch (error) {
+      if (version !== inventoryVersion) return;
+      $("ingredient-status").textContent = error.message;
+      $("reload-ingredients").hidden = false;
+    }
+  }
+  function validIngredient(item) {
+    return item && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.nama_bahan === "string" && typeof item.satuan === "string";
+  }
+  function toggleRegistration(open) {
+    $("ingredient-box").hidden = !open;
+    $("register-open").setAttribute("aria-expanded", String(open));
+    $("ingredient-min").disabled = !open;
+    if (open) $("ingredient-name").focus();
+  }
+  $("ingredient-unit").onchange = () => {
+    $("min-unit").textContent = $("ingredient-unit").value;
+    $("ingredient-min").step = $("ingredient-unit").value === "pcs" ? "1" : "any";
+  };
+  $("register-open").onclick = () => toggleRegistration(true);
+  $("register-close").onclick = () => toggleRegistration(false);
+  $("reload-ingredients").onclick = loadIngredients;
+  $("add-row").onclick = () => addIngredient().querySelector("select").focus();
+  $("register-save").onclick = async () => {
+    if (registering || menuState.busy) return;
+    const name = $("ingredient-name").value.trim();
+    const minimum = $("ingredient-min").valueAsNumber;
+    if (!name || !Number.isFinite(minimum) || !$("ingredient-min").reportValidity()) {
+      $("ingredient-status").textContent = "Isi nama bahan dan stok minimum yang valid.";
+      return;
+    }
+    registering = true;
+    $("menu-fields").disabled = true;
+    $("close-menu").disabled = true;
+    try {
+      const data = await request(recipeApi.inventory, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_bahan: name, satuan: $("ingredient-unit").value, stok_minimum: minimum }) });
+      if (!validIngredient(data?.ingredient)) throw new Error("Periksa hasil registrasi pada halaman stok. Respons bahan belum sesuai API.");
+      registeredIds.add(String(data.ingredient.id));
+      ingredients.push(data.ingredient);
+      const selects = Array.from($("recipe-rows").querySelectorAll("select"));
+      for (const select of selects) ingredientOptions(select, select.value);
+      const blank = selects.find(select => !select.value && !select.closest("tr").querySelector("input").value);
+      if (blank) blank.closest("tr").remove();
+      const row = addIngredient(String(data.ingredient.id));
+      toggleRegistration(false);
+      $("ingredient-name").value = "";
+      $("ingredient-min").value = "";
+      $("add-row").disabled = false;
+      $("ingredient-status").textContent = `✓ ${data.ingredient.nama_bahan} terdaftar dan sudah masuk ke resep ini. Isi takaran per porsi.`;
+      requestAnimationFrame(() => row.querySelector("input").focus());
+    } catch (error) { $("ingredient-status").textContent = error.message; }
+    finally { registering = false; $("menu-fields").disabled = false; $("close-menu").disabled = false; }
+  };
   function openMenu(menu = null) {
     if (menuState.busy) return;
     ++menuState.photoVersion; releasePreview(); menuState.file = null; menuState.photoPending = false;
     menuState.editing = menu?.id ?? null; $("menu-form").reset();
+    ++inventoryVersion;
+    registeredIds.clear();
+    ingredients = [];
+    $("recipe-rows").replaceChildren();
+    $("recipe-panel").hidden = !!menu;
+    toggleRegistration(false);
+    $("ingredient-unit").onchange();
+    $("save-menu").textContent = menu ? "Simpan menu" : "Simpan menu & resep";
+    $("menu-dialog-subtitle").textContent = menu ? "Perbarui informasi menu." : "Lengkapi informasi menu dan bahan untuk satu porsi.";
+    if (!menu) loadIngredients();
     $("menu-dialog-title").textContent = menu ? "Edit menu" : "Tambah menu";
     $("menu-code").value = menu?.kode_menu ?? ""; $("menu-code").readOnly = !!menu;
     $("menu-active-field").hidden = !menu; $("menu-active").checked = menu?.is_active ?? true; $("menu-favorite").checked = menu?.is_favorit ?? false;
@@ -198,17 +328,33 @@
     body.append("nama_menu", nama_menu); body.append("kategori", $("menu-type").value); body.append("harga", String(harga));
     if (menuState.editing !== null) body.append("id", String(menuState.editing));
     if (menuState.file) body.append("foto", menuState.file);
-    mutateMenu(menuState.editing === null ? MENU_API.create : MENU_API.update, menuState.file ? body : Object.fromEntries([...body].map(([key, value]) => [key, ["id", "harga", "is_active", "is_favorit"].includes(key) ? Number(value) : value])), "menu-dialog", "menu-form-message");
+    if (menuState.editing === null) {
+      if (!$("ingredient-box").hidden) {
+        $("ingredient-status").textContent = "Simpan atau tutup registrasi bahan sebelum menyimpan menu.";
+        return;
+      }
+      const resep = Array.from($("recipe-rows").rows, row => ({
+        bahan_id: Number(row.querySelector("select").value),
+        takaran: row.querySelector("input").valueAsNumber
+      }));
+      if (!resep.length || resep.some(line => !line.bahan_id || !Number.isFinite(line.takaran) || line.takaran <= 0) || new Set(resep.map(line => line.bahan_id)).size !== resep.length) {
+        $("menu-form-message").textContent = "Pilih minimal satu bahan, isi takaran positif, dan gunakan satu baris per bahan.";
+        return;
+      }
+      body.append("resep", JSON.stringify(resep));
+      mutateMenu(recipeApi.createMenu, body, "menu-dialog", "menu-form-message");
+      return;
+    }
+    mutateMenu(MENU_API.update, menuState.file ? body : Object.fromEntries([...body].map(([key, value]) => [key, ["id", "harga", "is_active", "is_favorit"].includes(key) ? Number(value) : value])), "menu-dialog", "menu-form-message");
   });
   $("confirm-delete").addEventListener("click", () => { if (menuState.deleting !== null) mutateMenu(MENU_API.remove, { id: menuState.deleting }, "delete-dialog", "delete-message", "DELETE"); });
   $("cancel-menu").addEventListener("click", () => $("menu-dialog").close());
   $("cancel-delete").addEventListener("click", () => $("delete-dialog").close());
-  ["menu-dialog", "delete-dialog"].forEach(id => $(id).addEventListener("cancel", event => { if (menuState.busy) event.preventDefault(); }));
+  ["menu-dialog", "delete-dialog"].forEach(id => $(id).addEventListener("cancel", event => { if (menuState.busy || registering) event.preventDefault(); }));
   $("add-menu").addEventListener("click", () => openMenu());
   $("menu-search").addEventListener("input", renderMenus); $("menu-category").addEventListener("change", renderMenus);
   $("clear-search").addEventListener("click", () => { $("menu-search").value = ""; renderMenus(); $("menu-search").focus(); });
   $("menu-refresh").addEventListener("click", refresh);
-
 
   updateClock(); setInterval(updateClock, 1000); refresh();
 })();

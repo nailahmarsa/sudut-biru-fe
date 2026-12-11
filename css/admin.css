@@ -231,3 +231,25 @@ dialog.staff-status-dialog { box-sizing:border-box; width:min(560px,calc(100vw -
 /* Responsif */
 @media(max-width:575px) { .staff-heading { flex-direction:column; margin-bottom:24px; }.staff-dialog { padding:24px 20px; }.staff-dialog h2 { font-size:22px; }.staff-info { padding:16px; }.staff-actions { gap:12px; } }
 @media(max-width:480px) { dialog.staff-status-dialog { padding:24px; }.staff-status-actions { gap:10px; }.staff-status-actions button { padding:12px 16px; } }
+/* Tambah menu dan resep */
+#menu-dialog:has(#recipe-panel:not([hidden])) { width: min(1000px, calc(100% - 28px)); }
+.recipe-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:24px; }
+.recipe-layout:has(#recipe-panel[hidden]) { grid-template-columns:1fr; }
+.recipe-layout section { min-width:0; }
+.recipe-heading { background:#eaf2ff; color:#173e80; border-radius:6px; padding:10px 14px; font-size:16px; font-weight:700; }
+#recipe-panel { border-left:1px solid #dde5ee; padding-left:22px; }
+#recipe-panel p { font-size:13px; color:#59697c; margin:10px 0; }
+.recipe-scroll { overflow-x:auto; border:1px solid #dce3ec; border-radius:8px; }
+.recipe-table { width:100%; font-size:14px; border-collapse:collapse; }
+.recipe-table th { background:#eff3f7; padding:8px; }
+.recipe-table td { padding:6px; border-top:1px solid #e4e9ef; }
+.recipe-table .form-select { min-width:110px; }
+.recipe-table .form-control { min-width:64px; max-width:100px; }
+.recipe-actions,.recipe-box-head { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+.recipe-box-head { justify-content:space-between; align-items:center; margin:0; }
+.ingredient-box { padding:16px; border:1px solid #a9c8ef; border-radius:10px; background:#f8fbff; }
+.ingredient-box label { display:block; margin:12px 0 4px; }
+#menu-dialog .menu-modal-footer { display:flex; justify-content:flex-end; gap:12px; margin-top:24px; padding-top:16px; border-top:1px solid #e2e8f0; }
+@media(max-width:760px){ .recipe-layout {grid-template-columns:1fr;} #recipe-panel {border:0;padding-left:0;} }
+.recipe-new { display:inline-block; margin-top:3px; padding:2px 7px; border-radius:12px; background:#dcfce7; color:#166534; font-size:11px; font-weight:600; }
+.recipe-help { padding:10px 12px; border-radius:6px; background:#eff6ff; }
