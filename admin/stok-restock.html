@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/admin.css?v=stok-1">
   <script src="../js/config.js?v=full-20261208" defer></script>
-  <script src="../js/admin/stok-restock.js?v=api94b3eb2" defer></script>
+  <script src="../js/admin/stok-restock.js?v=critical-notes" defer></script>
 </head>
 <body class="admin-page">
   <div id="session-panel" class="container py-5">
@@ -52,7 +52,7 @@
           <section class="stock-summary" aria-label="Ringkasan persediaan">
             <article class="stock-card"><h2>Total persediaan</h2><strong id="stock-total">—</strong><p id="stock-breakdown">Data belum tersedia.</p></article>
             <article class="stock-card"><h2>Pantauan cup</h2><strong id="cup-qty">—</strong><p id="cup-note">Memuat persediaan…</p></article>
-            <article class="stock-card"><h2>Pantauan cokelat</h2><strong id="choco-qty">—</strong><p id="choco-note">Memuat persediaan…</p></article>
+            <article class="stock-card"><h2>Bahan Kritis</h2><strong id="critical-stock">—</strong><p id="critical-note">Memuat persediaan…</p></article>
           </section>
           <div class="stock-table-wrap" tabindex="0" role="region" aria-label="Daftar persediaan"><table class="table stock-table align-middle"><thead><tr><th scope="col">Bahan / bakery</th><th scope="col">Jenis</th><th scope="col">Stok saat ini</th><th scope="col">Batas min.</th><th scope="col">Status</th></tr></thead><tbody id="stock-rows"><tr><td colspan="5">Data stok belum tersedia.</td></tr></tbody></table></div>
           <div class="sync-row"><p id="stock-sync" role="status">Memuat persediaan…</p><button type="button" id="stock-refresh" class="btn btn-sm btn-light">Perbarui</button></div>
@@ -68,7 +68,7 @@
                 <button class="btn btn-primary" id="save-restock">+ Simpan restock</button></div>
             </fieldset><p id="restock-message" class="stock-message" role="status"></p></form>
           </section>
-          <section class="stock-history"><h2>Riwayat stok masuk</h2><div class="stock-table-wrap"><table class="table stock-table"><thead><tr><th>Tanggal</th><th>Bahan / bakery</th><th>Jumlah masuk</th><th>Supplier</th><th>Petugas</th></tr></thead><tbody id="incoming"></tbody></table></div><p id="incoming-sync" role="status" class="small text-secondary"></p></section>
+          <section class="stock-history"><h2>Riwayat stok masuk</h2><div class="stock-table-wrap"><table class="table stock-table"><thead><tr><th>Tanggal</th><th>Bahan / bakery</th><th>Jumlah masuk</th><th>Supplier</th><th>Petugas</th><th scope="col">Catatan</th></tr></thead><tbody id="incoming"></tbody></table></div><p id="incoming-sync" role="status" class="small text-secondary"></p></section>
           <section class="stock-history" aria-labelledby="history-title"><h2 id="history-title">Riwayat pemakaian stok</h2><p class="stock-history-note">Pemakaian setelah pembayaran berhasil · waktu sesuai catatan server</p><div class="stock-table-wrap" tabindex="0" role="region" aria-label="Riwayat pemakaian"><table class="table stock-table align-middle"><thead><tr><th scope="col">Tanggal</th><th scope="col">Bahan / bakery</th><th scope="col">Pemakaian</th><th scope="col">No. pesanan</th><th scope="col">Petugas</th></tr></thead><tbody id="history-rows"><tr><td colspan="5">Riwayat belum tersedia.</td></tr></tbody></table></div><p id="history-sync" class="small text-secondary" role="status"></p></section>
           <p class="stock-footnote">Minuman mengurangi bahan sesuai resep; bakery mengurangi stok produk.</p>
         </div>

@@ -31,16 +31,30 @@
     if (!data.summary || !["total_items", "tersedia", "menipis", "habis"].every(k => Number.isSafeInteger(data.summary[k]) && data.summary[k] >= 0)) throw new Error("Ringkasan stok belum sesuai kontrak API.");
     return data;
   }
-  function emptyRow(id, message) { const body = $(id); body.replaceChildren(); const cell = body.insertRow().insertCell(); cell.colSpan = 5; cell.textContent = message; cell.className = "text-secondary"; }
+  function emptyRow(id, message) { const body = $(id); body.replaceChildren(); const cell = body.insertRow().insertCell(); cell.colSpan = body.closest("table").tHead.rows[0].cells.length; cell.textContent = message; cell.className = "text-secondary"; }
+  function findCriticalIngredient(items) {
+    let lowest = null;
+    for (const item of items) {
+      if (item.tipe !== "bahan") continue;
+      if (item.stok <= 0) return item;
+      if (item.minimum_stok <= 0 || item.stok > item.minimum_stok) continue;
+      if (!lowest || item.stok / item.minimum_stok < lowest.stok / lowest.minimum_stok) lowest = item;
+    }
+    return lowest;
+  }
+
   function render(data) {
     state.items = data.items;
     $("stock-total").textContent = `${data.summary.total_items} item`;
     $("stock-breakdown").textContent = `${data.summary.tersedia} tersedia · ${data.summary.menipis} menipis · ${data.summary.habis} habis`;
-    for (const [key, pattern] of [["cup", /\bcup\b/i], ["choco", /cok[e]?lat|cocoa|chocolate/i]]) {
-      const item = data.items.find(i => pattern.test(i.nama_item));
-      $(key + "-qty").textContent = item ? num(item.stok) + " " + unit(item) : "—";
-      $(key + "-note").textContent = item ? item.nama_item + " · " + status(item)[0] + " · Minimum " + num(item.minimum_stok) + " " + unit(item) : "Item belum ditemukan.";
-    }
+    const cup = data.items.find(item => /\bcup\b/i.test(item.nama_item));
+    $("cup-qty").textContent = cup ? num(cup.stok) + " " + unit(cup) : "—";
+    $("cup-note").textContent = cup ? cup.nama_item + " · " + status(cup)[0] + " · Minimum " + num(cup.minimum_stok) + " " + unit(cup) : "Item belum ditemukan.";
+
+    const critical = findCriticalIngredient(data.items);
+    $("critical-stock").textContent = critical ? critical.nama_item + " · " + num(critical.stok) + " " + unit(critical) : "Tidak ada bahan kritis";
+    $("critical-stock").className = critical ? status(critical)[1] : "";
+    $("critical-note").textContent = critical ? (critical.stok <= 0 ? "Habis" : "Menipis") + " · Batas minimum " + num(critical.minimum_stok) + " " + unit(critical) : "";
     const select = $("stock-item");
     const key = JSON.stringify(data.items.map(i => [i.id, i.nama_item]));
     if (state.optionsKey !== key) {
@@ -83,7 +97,7 @@
     $("incoming").replaceChildren();
     for (const entry of data.movements) {
       const row = $("incoming").insertRow();
-      for (const value of [entry.created_at, entry.nama_item, "+" + num(entry.jumlah_perubahan) + " " + entry.satuan, entry.supplier, entry.nama_staf]) {
+      for (const value of [entry.created_at, entry.nama_item, "+" + num(entry.jumlah_perubahan) + " " + entry.satuan, entry.supplier, entry.nama_staf, entry.keterangan?.trim() || "—"]) {
         row.insertCell().textContent = value ?? "—";
       }
     }
