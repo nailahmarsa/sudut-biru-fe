@@ -10,7 +10,8 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/admin.css?v=api94b3eb2">
   <script src="../js/config.js?v=full-20261208" defer></script>
-  <script src="../js/admin/master-menu.js?v=ed00f93" defer></script>
+  <script src="../js/admin/master-menu.js?v=radio3" defer></script>
+  <link rel="stylesheet" href="../css/menu-units.css?v=1">
 </head>
 <body class="admin-page">
   <div id="session-panel" class="container py-5">
@@ -85,7 +86,13 @@
           <div id="ingredient-box" class="ingredient-box" hidden>
             <div class="recipe-box-head"><strong>Registrasi bahan baku baru</strong><button type="button" class="btn btn-sm btn-light" id="register-close">Tutup ×</button></div>
             <label for="ingredient-name">Nama bahan</label><input class="form-control" id="ingredient-name" maxlength="100">
-            <label for="ingredient-unit">Satuan dasar</label><select class="form-select" id="ingredient-unit"><option value="g">Gram</option><option value="ml">Mililiter</option><option value="pcs">Pcs</option></select>
+            <fieldset class="unit-field"><legend>Satuan dasar</legend>
+              <div class="unit-options">
+                <label><input type="radio" name="ingredient-unit" value="g" checked> Gram</label>
+                <label><input type="radio" name="ingredient-unit" value="ml"> Mililiter</label>
+                <label><input type="radio" name="ingredient-unit" value="pcs"> Pcs</label>
+              </div>
+            </fieldset>
             <label for="ingredient-min">Stok minimum (<span id="min-unit">gram</span>)</label><input class="form-control" id="ingredient-min" type="number" min="0" step="any" disabled>
             <p>Stok awal 0. Catat penambahan stok melalui Stok &amp; Restock.</p>
             <button type="button" class="btn btn-primary" id="register-save">Simpan bahan dan masukkan ke resep</button>

@@ -39,7 +39,7 @@
 .pa-fields { display:grid; gap:28px; margin-top:36px; }
 .pa-fields > div { min-width:0; }
 .pa-fields label { display:block; margin-bottom:8px; font-weight:500; }
-.pa-fields input { width:100%; min-width:0; height:48px; padding:0 16px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#64748b; font:400 14px Inter,sans-serif; }
+.pa-fields .profile-value { display:flex; align-items:center; cursor:default; width:100%; min-width:0; height:48px; padding:0 16px; border:1px solid #e2e8f0; border-radius:8px; background:#fff; color:#64748b; font:400 14px Inter,sans-serif; }
 
 /* Tablet dan HP */
 @media(max-width:991px) {

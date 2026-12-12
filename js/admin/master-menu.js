@@ -127,7 +127,14 @@
 
   function ingredientOptions(select, selected) {
     select.replaceChildren(new Option("Pilih bahan…", ""));
-    for (const item of ingredients) select.add(new Option(item.nama_item, String(item.id)));
+    for (const item of ingredients) {
+      const id = String(item.id);
+      const isNew = registeredIds.has(id);
+      const label = isNew ? `${item.nama_item} · Baru` : item.nama_item;
+      const option = new Option(label, id);
+      if (isNew) option.classList.add("new-ingredient-option");
+      select.add(option);
+    }
     select.value = selected;
   }
 
@@ -139,10 +146,7 @@
     select.required = true;
     ingredientOptions(select, selected);
     const ingredientCell = row.insertCell();
-    const badge = document.createElement("span");
-    badge.className = "recipe-new";
-    badge.textContent = "Baru";
-    ingredientCell.append(select, badge);
+    ingredientCell.append(select);
     const qty = document.createElement("input");
     qty.type = "number";
     qty.className = "form-control";
@@ -154,7 +158,6 @@
     row.insertCell().append(qty);
     const unit = row.insertCell();
     function syncUnit() {
-      badge.hidden = !registeredIds.has(select.value);
       unit.textContent = ingredients.find(item => String(item.id) === select.value)?.satuan || "—";
       qty.step = unit.textContent === "pcs" ? "1" : "any";
     }
@@ -200,10 +203,17 @@
     $("ingredient-min").disabled = !open;
     if (open) $("ingredient-name").focus();
   }
-  $("ingredient-unit").onchange = () => {
-    $("min-unit").textContent = $("ingredient-unit").value;
-    $("ingredient-min").step = $("ingredient-unit").value === "pcs" ? "1" : "any";
-  };
+  function selectedUnit() {
+    return $("menu-form").elements.namedItem("ingredient-unit").value;
+  }
+  function updateMinimumUnit() {
+    const unit = selectedUnit();
+    $("min-unit").textContent = unit;
+    $("ingredient-min").step = unit === "pcs" ? "1" : "any";
+  }
+  document.querySelectorAll('input[name="ingredient-unit"]').forEach(radio => {
+    radio.addEventListener("change", updateMinimumUnit);
+  });
   $("register-open").onclick = () => toggleRegistration(true);
   $("register-close").onclick = () => toggleRegistration(false);
   $("reload-ingredients").onclick = loadIngredients;
@@ -220,7 +230,7 @@
     $("menu-fields").disabled = true;
     $("close-menu").disabled = true;
     try {
-      const data = await request(recipeApi.register, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_item: name, satuan: $("ingredient-unit").value, minimum_stok: minimum }) });
+      const data = await request(recipeApi.register, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_item: name, satuan: selectedUnit(), minimum_stok: minimum }) });
       if (!validIngredient(data?.item)) throw new Error("Periksa hasil registrasi pada halaman stok. Respons bahan belum sesuai API.");
       registeredIds.add(String(data.item.id));
       ingredients.push(data.item);
@@ -248,7 +258,7 @@
     $("recipe-rows").replaceChildren();
     $("recipe-panel").hidden = !!menu;
     toggleRegistration(false);
-    $("ingredient-unit").onchange();
+    updateMinimumUnit();
     $("save-menu").textContent = menu ? "Simpan menu" : "Simpan menu & resep";
     $("menu-dialog-subtitle").textContent = menu ? "Perbarui informasi menu." : "Lengkapi informasi menu dan bahan untuk satu porsi.";
     if (!menu) loadIngredients();
