@@ -43,21 +43,24 @@
     return lowest;
   }
 
+  // nampilin daftar stok, ringkasan, dan bahan kritis
   function render(data) {
     state.items = data.items;
-    $("stock-total").textContent = `${data.summary.total_items} item`;
+    $("stock-total").textContent = `${data.summary.total_items} item`; // total persediaan
     $("stock-breakdown").textContent = `${data.summary.tersedia} tersedia · ${data.summary.menipis} menipis · ${data.summary.habis} habis`;
-    const cup = data.items.find(item => /\bcup\b/i.test(item.nama_item));
+   
+    const cup = data.items.find(item => /\bcup\b/i.test(item.nama_item)); //pantauan cup
     $("cup-qty").textContent = cup ? num(cup.stok) + " " + unit(cup) : "—";
     $("cup-qty").className = cup ? status(cup)[1] : "";
     $("cup-note").textContent = cup ? cup.nama_item + " · " + status(cup)[0] + " · Minimum " + num(cup.minimum_stok) + " " + unit(cup) : "Item belum ditemukan.";
 
-    const critical = findCriticalIngredient(data.items);
+    const critical = findCriticalIngredient(data.items); // bahan kritis
     $("critical-stock").textContent = critical ? critical.nama_item + " · " + num(critical.stok) + " " + unit(critical) : "Tidak ada bahan kritis";
     $("critical-stock").className = critical ? status(critical)[1] : "";
     $("critical-note").textContent = critical ? (critical.stok <= 0 ? "Habis" : "Menipis") + " · Batas minimum " + num(critical.minimum_stok) + " " + unit(critical) : "";
     const select = $("stock-item");
     const key = JSON.stringify(data.items.map(i => [i.id, i.nama_item]));
+
     if (state.optionsKey !== key) {
       const previous = select.value;
       select.replaceChildren(new Option("Pilih bahan / bakery", ""));
@@ -65,9 +68,10 @@
       select.value = previous;
       state.optionsKey = key;
     }
+    // tabel stok bahan dan bakery
     updateUnit();
     $("restock-fields").disabled = !data.items.length || state.busy;
-    $("stock-rows").replaceChildren();
+    $("stock-rows").replaceChildren(); // tabel stok bahan dan bakery
     if (!data.items.length) emptyRow("stock-rows", "Belum ada persediaan yang terdaftar.");
     data.items.forEach(item => {
       const row = $("stock-rows").insertRow();
@@ -75,13 +79,15 @@
       const cell = row.insertCell(); [cell.textContent, cell.className] = status(item);
     });
   }
+
+  // nampilin riwayat stok masuk dan pemakaian
   function renderHistory(data) {
     if (!Array.isArray(data?.movements) || !data.movements.every(h => h && typeof h.nama_item === "string" && typeof h.jumlah_perubahan === "number" && Number.isFinite(h.jumlah_perubahan) && typeof h.created_at === "string")) throw new Error("Format riwayat stok belum sesuai kontrak API.");
     $("history-rows").replaceChildren();
     if (!data.movements.length) emptyRow("history-rows", "Belum ada pemakaian stok dari penjualan.");
     data.movements.forEach(h => {
-      const row = $("history-rows").insertRow();
-      // Timestamp SQL tidak memiliki zona waktu; tampilkan sesuai server tanpa menggeser jam.
+      const row = $("history-rows").insertRow(); // tabel riwayat pemakaian stok
+
       [h.created_at, h.nama_item, `${num(h.jumlah_perubahan)} ${h.satuan}`, h.no_pesanan || "—", h.nama_staf || "—"].forEach(value => { row.insertCell().textContent = value; });
     });
   }
@@ -90,31 +96,33 @@
   }
   function updateUnit() {
     const item = selectedItem();
-    $("amount-unit").textContent = item ? "(" + unit(item) + ")" : "";
+    $("amount-unit").textContent = item ? "(" + unit(item) + ")" : ""; // satuan gram,ml,pcs
     $("stock-amount").step = item?.satuan === "pcs" ? "1" : "any";
   }
   function incomingHistory(data) {
     if (!Array.isArray(data?.movements)) throw new Error("Format riwayat masuk belum sesuai.");
     $("incoming").replaceChildren();
     for (const entry of data.movements) {
-      const row = $("incoming").insertRow();
+      const row = $("incoming").insertRow(); // tabel riwayat masuk stok
       for (const value of [entry.created_at, entry.nama_item, "+" + num(entry.jumlah_perubahan) + " " + entry.satuan, entry.supplier, entry.nama_staf, entry.keterangan?.trim() || "—"]) {
         row.insertCell().textContent = value ?? "—";
       }
     }
     if (!data.movements.length) emptyRow("incoming", "Belum ada stok masuk.");
   }
+
+  // simpan restock baru
   $("stock-item").addEventListener("change", updateUnit);
   $("restock-form").addEventListener("submit", async event => {
     event.preventDefault();
     if (state.busy || state.stopped) return;
     const item = selectedItem(), jumlah = $("stock-amount").valueAsNumber;
-    const supplier = $("supplier").value.trim();
+    const supplier = $("supplier").value.trim(); // nama supplier
     if (!item || !Number.isFinite(jumlah) || jumlah <= 0 || !supplier || !state.csrf) {
       $("restock-message").textContent = "Periksa bahan, jumlah positif, supplier, dan sesi Admin.";
       return;
     }
-    const body = { inventory_item_id: item.id, jumlah, supplier, keterangan: $("note").value.trim() };
+    const body = { inventory_item_id: item.id, jumlah, supplier, keterangan: $("note").value.trim() }; // catatan di stok masuk
     state.busy = true;
     clearTimeout(state.timer);
     ++state.version;
@@ -170,7 +178,7 @@
       else $("stock-sync").textContent = message + (state.last ? ` Menampilkan data terakhir ${time.format(state.last)} WIB.` : " Data belum tersedia.") + (state.missing ? " Klik Perbarui setelah API siap." : "");
     } finally { clearTimeout(timeout); if (version === state.version) { $("stock-refresh").disabled = false; if (!state.stopped && !document.hidden) state.timer = setTimeout(() => refresh(), 5000); } }
   }
-  $("stock-refresh").addEventListener("click", () => refresh(true)); $("retry-session").addEventListener("click", () => refresh(true));
+  $("stock-refresh").addEventListener("click", () => refresh(true)); $("retry-session").addEventListener("click", () => refresh(true)); // tombol perbarui manual
   document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(state.timer); state.controller?.abort(); } else { clock(); refresh(); } });
   window.addEventListener("online", () => refresh());
   window.addEventListener("pagehide", () => { state.stopped = true; ++state.version; clearTimeout(state.timer); state.controller?.abort(); });

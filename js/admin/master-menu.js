@@ -6,6 +6,7 @@
   const dateFormat = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const money = value => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
   function updateClock() { const now = new Date(); $("today-text").textContent = `${dateFormat.format(now)} · ${timeFormat.format(now)} WIB`; }
+
   async function request(path, options = {}) {
     const response = await fetch(`${API_BASE_URL}${path}`, { credentials: "include", cache: "no-store", ...options });
     if (response.status === 401 || response.status === 403) {
@@ -21,6 +22,7 @@
     if (!response.ok || result.status !== "success") throw new Error(result.message || "Permintaan gagal.");
     return result.data;
   }
+
   async function refresh() {
     clearTimeout(state.timer); state.controller?.abort();
     if (state.stopped || document.hidden || menuState.busy) return;
@@ -53,11 +55,14 @@
       }
     }
   }
+  // tombol refresh dan retry session
   $("retry-session").addEventListener("click", refresh);
   document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(state.timer); state.controller?.abort(); } else { updateClock(); refresh(); } });
   window.addEventListener("online", refresh);
   window.addEventListener("pagehide", () => { state.stopped = true; ++state.version; clearTimeout(state.timer); state.controller?.abort(); });
   window.addEventListener("pageshow", event => { if (event.persisted) { state.stopped = false; updateClock(); refresh(); } });
+
+  // tombol keluar
   $("logout").addEventListener("click", async () => {
     state.stopped = true; ++state.version; clearTimeout(state.timer); state.controller?.abort(); $("logout").disabled = true;
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 10000);
@@ -65,7 +70,8 @@
     catch { $("nav-message").textContent = "Keluar belum berhasil. Coba lagi."; if (state.user) { state.stopped = false; refresh(); } }
     finally { clearTimeout(timeout); $("logout").disabled = false; }
   });
-  // Endpoint sesuai API_CONTRACT branch feat/menu-inventory.
+
+  // daftar menu dan resep
   const MENU_API = { list: "/menus/index.php", create: "/menus/index.php", update: "/menus/update.php", remove: "/menus/delete.php" };
   const menuState = { items: null, last: null, editing: null, deleting: null, busy: false, file: null, previewURL: "", photoVersion: 0, photoPending: false };
   const categories = ["Coffee", "Non-Coffee", "Bakery"];
@@ -87,19 +93,20 @@
       $("menu-count").textContent = "— menu";
       const cell = rows.insertRow().insertCell(); cell.colSpan = 4; cell.className = "empty-state"; cell.textContent = "Data menu belum tersedia."; return;
     }
-    const items = matchingMenus(menuState.items, $("menu-search").value, $("menu-category").value);
+    const items = matchingMenus(menuState.items, $("menu-search").value, $("menu-category").value); // search bar
     $("menu-count").textContent = items.length === menuState.items.length ? `${items.length} menu` : `${items.length} dari ${menuState.items.length} menu`;
     if (!items.length) { const cell = rows.insertRow().insertCell(); cell.colSpan = 4; cell.className = "empty-state"; cell.textContent = menuState.items.length ? "Tidak ada menu yang cocok. Coba pencarian atau kategori lain." : "Belum ada menu. Tambahkan menu pertama."; }
-    items.forEach(menu => {
+    items.forEach(menu => { // foto, nama, kode di baris menu
       const row = rows.insertRow(), first = row.insertCell(), item = document.createElement("div"), photo = document.createElement("span"), info = document.createElement("div");
       item.className = "menu-item"; photo.className = "menu-photo"; photo.textContent = "Tanpa foto";
       const url = photoURL(menu.foto);
       if (url) { const img = document.createElement("img"); img.src = url; img.alt = ""; img.loading = "lazy"; img.width = 48; img.height = 48; img.addEventListener("error", () => { photo.textContent = "Tanpa foto"; }, { once: true }); photo.replaceChildren(img); }
       const name = document.createElement("strong"), code = document.createElement("small"); name.textContent = menu.nama_menu; code.textContent = `${menu.kode_menu} · ${!menu.is_active ? "Nonaktif" : ({ tersedia: "Tersedia", habis: "Bahan habis / SOP belum siap", modifier_required: "Perlu penyesuaian gula/es" }[menu.status_bahan] || "Status belum tersedia")}`;
       info.append(name, code); item.append(photo, info); first.append(item);
-      row.insertCell().textContent = menu.kategori; row.insertCell().textContent = money(menu.harga);
+      row.insertCell().textContent = menu.kategori; row.insertCell().textContent = money(menu.harga); // kategori dan harga
       const actions = document.createElement("div"); actions.className = "menu-actions";
-      [ ["Edit", "menu-edit", () => openMenu(menu)], [menu.is_active ? "Nonaktifkan" : "Aktifkan", menu.is_active ? "menu-delete" : "menu-activate", () => openDelete(menu)], ["Hapus", "menu-delete", () => openDelete(menu, true)] ].forEach(([label, className, handler]) => {
+      // edit menu
+      [ ["Edit", "menu-edit", () => openMenu(menu)], [menu.is_active ? "Nonaktifkan" : "Aktifkan", menu.is_active ? "menu-delete" : "menu-activate", () => openDelete(menu)], ["Hapus", "menu-delete", () => openDelete(menu, true)] ].forEach(([label, className, handler]) => { // hapus menu
         const button = document.createElement("button"); button.type = "button"; button.className = className; button.textContent = label; button.setAttribute("aria-label", `${label} ${menu.nama_menu}`); button.addEventListener("click", handler); actions.append(button);
       }); row.insertCell().append(actions);
     });
@@ -123,14 +130,14 @@
     if (!/^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/.test(value)) return NaN;
     return Number(value.replaceAll(".", ""));
   }
-  // Kontrak usulan BE. Endpoint create menyimpan menu dan resep dalam satu transaksi.
+  // Endpoint create simpan menu dan resep
   const recipeApi = { inventory: "/inventory/index.php", register: "/inventory/create.php", createMenu: MENU_API.create };
   const registeredIds = new Set();
   let ingredients = [];
   let inventoryVersion = 0;
   let registering = false;
 
-  function ingredientOptions(select, selected) {
+  function ingredientOptions(select, selected) { // dropdown pilih bahan
     select.replaceChildren(new Option("Pilih bahan…", ""));
     for (const item of ingredients) {
       const id = String(item.id);
@@ -143,6 +150,7 @@
     select.value = selected;
   }
 
+  // tambahin baris bahan baru ke tabel resep
   function addIngredient(selected = "") {
     const row = $("recipe-rows").insertRow();
     const select = document.createElement("select");
@@ -162,7 +170,7 @@
     qty.placeholder = "0";
     row.insertCell().append(qty);
     const unit = row.insertCell();
-    function syncUnit() {
+    function syncUnit() { // takaran per porsi
       unit.textContent = ingredients.find(item => String(item.id) === select.value)?.satuan || "—";
       qty.step = unit.textContent === "pcs" ? "1" : "any";
     }
@@ -178,6 +186,7 @@
     return row;
   }
 
+  // memuat daftar bahan dari API
   async function loadIngredients() {
     const version = ++inventoryVersion;
     $("ingredient-status").textContent = "Memuat persediaan…";
@@ -202,13 +211,15 @@
   function validIngredient(item) {
     return item && Number.isSafeInteger(item.id) && item.id > 0 && typeof item.nama_item === "string" && typeof item.satuan === "string";
   }
+
+  //buat buka tutup form regis bahan baru
   function toggleRegistration(open) {
     $("ingredient-box").hidden = !open;
     $("register-open").setAttribute("aria-expanded", String(open));
     $("ingredient-min").disabled = !open;
     if (open) $("ingredient-name").focus();
   }
-  function selectedUnit() {
+  function selectedUnit() { // radio button satuan dasar
     return $("menu-form").elements.namedItem("ingredient-unit").value;
   }
   function updateMinimumUnit() {
@@ -216,14 +227,18 @@
     $("min-unit").textContent = unit;
     $("ingredient-min").step = unit === "pcs" ? "1" : "any";
   }
+
+  //satuan dasar
   document.querySelectorAll('input[name="ingredient-unit"]').forEach(radio => {
     radio.addEventListener("change", updateMinimumUnit);
   });
-  $("register-open").onclick = () => toggleRegistration(true);
+
+  // tombol pilih kategori menu
+  $("register-open").onclick = () => toggleRegistration(true); // tombol registrasi bahan baru
   $("register-close").onclick = () => toggleRegistration(false);
   $("reload-ingredients").onclick = loadIngredients;
-  $("add-row").onclick = () => addIngredient().querySelector("select").focus();
-  $("register-save").onclick = async () => {
+  $("add-row").onclick = () => addIngredient().querySelector("select").focus(); // tambah baris bahan baru
+  $("register-save").onclick = async () => { // simpan bahan dan masukkan ke resep
     if (registering || menuState.busy) return;
     const name = $("ingredient-name").value.trim();
     const minimum = $("ingredient-min").valueAsNumber;
@@ -231,14 +246,14 @@
       $("ingredient-status").textContent = "Isi nama bahan dan stok minimum yang valid.";
       return;
     }
+    //simpan menu & resep
     registering = true;
     $("menu-fields").disabled = true;
     $("close-menu").disabled = true;
     try {
       const data = await request(recipeApi.register, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: JSON.stringify({ nama_item: name, satuan: selectedUnit(), minimum_stok: minimum }) });
       if (!validIngredient(data?.item)) throw new Error("Periksa hasil registrasi pada halaman stok. Respons bahan belum sesuai API.");
-      registeredIds.add(String(data.item.id));
-      ingredients.push(data.item);
+      registeredIds.add(String(data.item.id)); // label baru dropdown pilih bahan
       const selects = Array.from($("recipe-rows").querySelectorAll("select"));
       for (const select of selects) ingredientOptions(select, select.value);
       const blank = selects.find(select => !select.value && !select.closest("tr").querySelector("input").value);
@@ -253,6 +268,8 @@
     } catch (error) { $("ingredient-status").textContent = error.message; }
     finally { registering = false; $("menu-fields").disabled = false; $("close-menu").disabled = false; }
   };
+
+  // buka dialog tambah/edit menu
   function openMenu(menu = null) {
     if (menuState.busy) return;
     ++menuState.photoVersion; releasePreview(); menuState.file = null; menuState.photoPending = false;
@@ -261,7 +278,7 @@
     registeredIds.clear();
     ingredients = [];
     $("recipe-rows").replaceChildren();
-    $("recipe-panel").hidden = !!menu;
+    $("recipe-panel").hidden = !!menu; // panel resep saat tambah menu baru
     toggleRegistration(false);
     updateMinimumUnit();
     $("save-menu").textContent = menu ? "Simpan menu" : "Simpan menu & resep";
@@ -269,7 +286,7 @@
     if (!menu) loadIngredients();
     $("menu-dialog-title").textContent = menu ? "Edit menu" : "Tambah menu";
     $("menu-code").value = menu?.kode_menu ?? ""; $("menu-code").readOnly = !!menu;
-    $("menu-favorite").checked = menu?.is_favorit ?? false;
+    $("menu-favorite").checked = menu?.is_favorit ?? false; // menu favorit
     $("menu-name").value = menu?.nama_menu ?? ""; $("menu-type").value = menu?.kategori ?? "Coffee";
     $("menu-price").value = menu ? new Intl.NumberFormat("id-ID").format(menu.harga) : "";
     showPreview(photoURL(menu?.foto)); $("menu-photo-error").textContent = "";
@@ -297,10 +314,11 @@
       if (version === menuState.photoVersion) $("menu-photo-error").textContent = "Foto tidak dapat dibaca. Pilih gambar lain.";
     } finally { if (version === menuState.photoVersion) menuState.photoPending = false; }
   });
+
   $("close-menu").addEventListener("click", () => { if (!menuState.busy) $("menu-dialog").close(); });
-  $("menu-dialog").addEventListener("close", () => { ++menuState.photoVersion; menuState.photoPending = false; releasePreview(); menuState.file = null; showPreview(""); $("add-menu").focus(); });
+  $("menu-dialog").addEventListener("close", () => { ++menuState.photoVersion; menuState.photoPending = false; releasePreview(); menuState.file = null; showPreview(""); $("add-menu").focus(); }); 
   $("menu-price").addEventListener("blur", () => { const value = parsePrice($("menu-price").value); if (Number.isSafeInteger(value) && value > 0 && value <= 999999999) $("menu-price").value = new Intl.NumberFormat("id-ID").format(value); });
-  function openDelete(menu, permanent = false) {
+  function openDelete(menu, permanent = false) { // popup konfirmasi hapus menu
     if (menuState.busy) return;
     menuState.deleting = menu.id;
     menuState.permanent = permanent;
@@ -315,6 +333,7 @@
     $("delete-description").textContent = permanent ? `Hapus “${menu.nama_menu}”?` : activate ? `Aktifkan “${menu.nama_menu}” agar kembali muncul di POS Kasir?` : `Nonaktifkan “${menu.nama_menu}”? Menu tidak akan muncul di POS Kasir; riwayat transaksi tetap tersimpan.`;
     $("delete-message").textContent = ""; $("delete-dialog").showModal(); $("cancel-delete").focus();
   }
+  // tombol konfirmasi hapus menu
   async function mutateMenu(path, body, dialog, message, method = "POST") {
     if (menuState.busy) return;
     menuState.busy = true; ++state.version; clearTimeout(state.timer); state.controller?.abort();
@@ -328,7 +347,7 @@
       if (!state.csrf) throw new Error("Token sesi tidak tersedia. Silakan login kembali.");
       await request(path, { method, headers: body instanceof FormData ? { "X-CSRF-Token": state.csrf } : { "Content-Type": "application/json", "X-CSRF-Token": state.csrf }, body: body instanceof FormData ? body : JSON.stringify(body), signal: controller.signal });
       $(dialog).close();
-      // Jangan tampilkan data lama setelah perubahan berhasil, jika pengambilan ulang gagal.
+      // refresh menu
       menuState.items = null; menuState.last = null; renderMenus();
       $("menu-status").textContent = "Perubahan tersimpan. Memuat ulang daftar…";
     } catch (error) {
@@ -338,7 +357,7 @@
     }
   }
   $("menu-form").addEventListener("submit", event => {
-    event.preventDefault();
+    event.preventDefault(); // tombol simpan menu
     if (menuState.busy) return;
     if (menuState.photoPending) { $("menu-form-message").textContent = "Tunggu sampai pratinjau foto selesai dimuat."; return; }
     const nama_menu = $("menu-name").value.trim(), harga = parsePrice($("menu-price").value);
@@ -361,6 +380,7 @@
         inventory_item_id: Number(row.querySelector("select").value),
         jumlah_bahan: row.querySelector("input").valueAsNumber
       }));
+      // validasi resep
       if (!resep.length || resep.some(line => !line.inventory_item_id || !Number.isFinite(line.jumlah_bahan) || line.jumlah_bahan <= 0) || new Set(resep.map(line => line.inventory_item_id)).size !== resep.length) {
         $("menu-form-message").textContent = "Pilih minimal satu bahan, isi takaran positif, dan gunakan satu baris per bahan.";
         return;
@@ -371,6 +391,7 @@
     }
     mutateMenu(MENU_API.update, menuState.file ? body : Object.fromEntries([...body].map(([key, value]) => [key, ["id", "harga", "is_active", "is_favorit"].includes(key) ? Number(value) : value])), "menu-dialog", "menu-form-message");
   });
+  // konfirmasi hapus menu
   $("confirm-delete").addEventListener("click", () => { if (menuState.deleting === null) return;
     if (menuState.permanent) {
       mutateMenu(MENU_API.remove, { id: menuState.deleting }, "delete-dialog", "delete-message", "DELETE");
@@ -380,10 +401,10 @@
   $("cancel-menu").addEventListener("click", () => $("menu-dialog").close());
   $("cancel-delete").addEventListener("click", () => $("delete-dialog").close());
   ["menu-dialog", "delete-dialog"].forEach(id => $(id).addEventListener("cancel", event => { if (menuState.busy || registering) event.preventDefault(); }));
-  $("add-menu").addEventListener("click", () => openMenu());
-  $("menu-search").addEventListener("input", renderMenus); $("menu-category").addEventListener("change", renderMenus);
+  $("add-menu").addEventListener("click", () => openMenu()); // tambah menu
+  $("menu-search").addEventListener("input", renderMenus); $("menu-category").addEventListener("change", renderMenus); // filter kategori
   $("clear-search").addEventListener("click", () => { $("menu-search").value = ""; renderMenus(); $("menu-search").focus(); });
-  $("menu-refresh").addEventListener("click", refresh);
+  $("menu-refresh").addEventListener("click", refresh); // perbarui
 
 
   updateClock(); setInterval(updateClock, 1000); refresh();

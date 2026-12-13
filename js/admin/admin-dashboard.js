@@ -18,13 +18,15 @@
     return `${part("year")}-${part("month")}-${part("day")}`;
   }
   const parseDay = day => new Date(`${day}T12:00:00+07:00`);
+  
+  // yg di chart 7 hari
   function sevenDays(day) {
     return Array.from({ length: 7 }, (_, index) => todayWIB(new Date(parseDay(day).getTime() - (6 - index) * 86400000)));
   }
   function updateClock() {
     const now = new Date(), today = todayWIB(now);
     $("today-text").textContent = `${longDate.format(now)} · ${timeFormat.format(now)} WIB`;
-    $("dashboard-date").max = today;
+    $("dashboard-date").max = today; // pilih tanggal 
     const hour = Number(hourFormat.format(now));
     const greeting = hour < 11 ? "pagi" : hour < 15 ? "siang" : hour < 18 ? "sore" : "malam";
     $("greeting").textContent = `Selamat ${greeting}, ${state.user?.name || "Admin"}. Begini performa cafe pada tanggal pilihan.`;
@@ -43,6 +45,8 @@
     state.chart?.destroy(); state.chart = null;
     $("chart-values").replaceChildren(); $("chart-message").textContent = message; $("chart-message").hidden = false;
   }
+
+  // pilih tanggal
   function selectDate(day, followToday) {
     state.date = day; state.followToday = followToday; $("dashboard-date").value = day;
     $("summary-title").textContent = day === todayWIB() ? "Ringkasan hari ini" : `Ringkasan ${shortDate.format(parseDay(day))}`;
@@ -51,6 +55,8 @@
     emptyData("Menunggu data tanggal pilihan…");
     if (state.user && !state.stopped) refresh();
   }
+
+  // ambil data dari be nya
   async function request(path, options = {}) {
     const response = await fetch(`${API_BASE_URL}${path}`, { credentials: "include", cache: "no-store", ...options });
     if (response.status === 401) {
@@ -67,6 +73,8 @@
     if (!response.ok || result.status !== "success") throw new Error(`HTTP ${response.status}: ${result.message || "Permintaan data gagal."}`);
     return result.data;
   }
+
+  // validasi data dari be
   function validateData(data, day) {
     const nonnegative = value => typeof value === "number" && Number.isFinite(value) && value >= 0;
     const count = value => nonnegative(value) && Number.isInteger(value);
@@ -82,21 +90,24 @@
     }
     return data;
   }
+  // perubahan omzet hari ini dan sebelumnya
   function showChange(id, value, text) {
     $(id).className = value > 0 ? "positive" : value < 0 ? "negative" : "";
     $(id).textContent = text;
   }
+
+  // nampilin data ke dashboard
   function renderData(data) {
     const summary = data.summary;
-    $("revenue").textContent = money(summary.revenue); $("orders").textContent = `${number(summary.orders)} pesanan`;
+    $("revenue").textContent = money(summary.revenue); $("orders").textContent = `${number(summary.orders)} pesanan`; // omzet dlm rupiah dan jumlah pesanan
     const delta = summary.revenue - summary.previous_revenue;
     const percent = summary.previous_revenue > 0 ? `${number(Math.abs(delta / summary.previous_revenue * 100))}%` : null;
     showChange("revenue-change", delta, percent ? `${delta > 0 ? "Naik" : delta < 0 ? "Turun" : "Tetap"} ${percent} dari hari sebelumnya` : "Hari sebelumnya belum ada omzet pembanding");
     const ordersDelta = summary.orders - summary.previous_orders;
     showChange("orders-change", ordersDelta, `${ordersDelta > 0 ? "+" : ""}${number(ordersDelta)} pesanan dari hari sebelumnya`);
-    const menus = [...data.top_menus].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue || a.name.localeCompare(b.name)).slice(0, 3);
-    $("best-menu").textContent = menus[0]?.name || "Belum ada";
-    $("best-menu-qty").textContent = menus.length ? `${number(menus[0].qty)} item terjual` : "Belum ada penjualan lunas";
+    const menus = [...data.top_menus].sort((a, b) => b.qty - a.qty || b.revenue - a.revenue || a.name.localeCompare(b.name)).slice(0, 3); // daftar menu paling disukai
+    $("best-menu").textContent = menus[0]?.name || "Belum ada"; // menu terlaris
+    $("best-menu-qty").textContent = menus.length ? `${number(menus[0].qty)} item terjual` : "Belum ada penjualan lunas"; // jml terjual menu terlaris
     $("popular-list").replaceChildren();
     if (!menus.length) $("popular-list").append(Object.assign(document.createElement("li"), { className: "empty-state", textContent: "Belum ada menu terjual pada tanggal ini." }));
     menus.forEach((menu, i) => {
@@ -106,6 +117,8 @@
       title.textContent = menu.name; note.textContent = `${number(menu.qty)} item · ${money(menu.revenue)}`;
       info.append(title, note); li.append(rank, info); $("popular-list").append(li);
     });
+
+    // nampilin data kasir
     $("active-cashiers").textContent = `${number(data.active_cashiers)} kasir aktif`;
     $("cashier-rows").replaceChildren();
     if (!data.cashiers.length) { const cell = $("cashier-rows").insertRow().insertCell(); cell.colSpan = 6; cell.textContent = "Belum ada transaksi lunas pada tanggal ini."; cell.className = "empty-state"; }
@@ -114,22 +127,25 @@
       code.className = "staff-code"; code.textContent = cashier.staff_code; first.append(code, document.createTextNode(cashier.name));
       [cashier.shift, `${number(cashier.orders)} pesanan`, money(cashier.qris), money(cashier.cash), money(cashier.total)].forEach(value => { row.insertCell().textContent = value; });
     });
+
+    // nampilin data chart
     $("chart-values").replaceChildren();
-    const labels = data.trend.map(item => dateFormat({ day: "numeric", month: "short" }).format(parseDay(item.date)));
+    const labels = data.trend.map(item => dateFormat({ day: "numeric", month: "short" }).format(parseDay(item.date))); // tanggal bawah chart
     data.trend.forEach((item, i) => $("chart-values").append(Object.assign(document.createElement("li"), { textContent: `${labels[i]}: ${money(item.revenue)}` })));
     if (typeof Chart === "undefined") { $("chart-message").hidden = false; $("chart-message").textContent = "Grafik belum dapat dimuat. Angka tersedia di bawah."; return; }
     $("chart-values").classList.toggle("visually-hidden", typeof Chart !== "undefined");
     $("chart-message").hidden = true;
-    const values = data.trend.map(item => item.revenue);
+    const values = data.trend.map(item => item.revenue); // label tinggi chart untuk omzet
     if (state.chart) { state.chart.data.labels = labels; state.chart.data.datasets[0].data = values; state.chart.update("none"); return; }
-    state.chart = new Chart($("revenue-chart"), {
+    state.chart = new Chart($("revenue-chart"), { // grafik omzet 7 hari
       type: "bar", data: { labels, datasets: [{ label: "Omzet", data: values, backgroundColor: values.map((_, i) => i === 6 ? "#2563eb" : "#bfdbfe"), borderRadius: 5, maxBarThickness: 32 }] },
       options: { responsive: true, maintainAspectRatio: false, animation: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => money(context.parsed.y) } } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => money(context.parsed.y) } } }, // saat chart dipencet
         scales: { x: { grid: { display: false }, ticks: { color: "#64748b" } }, y: { beginAtZero: true, grid: { color: "#e2e8f0" }, ticks: { color: "#64748b", callback: value => value >= 1e6 ? `${number(value / 1e6)} jt` : value >= 1000 ? `${number(value / 1000)} rb` : number(value) } } }
       }
     });
   }
+
   async function refresh() {
     clearTimeout(state.timer); state.controller?.abort();
     if (state.stopped || document.hidden) return;
@@ -174,6 +190,8 @@
     if (!input.value || !input.checkValidity() || input.value > todayWIB()) { input.value = state.date; return; }
     selectDate(input.value, input.value === todayWIB());
   });
+
+  // tombol hari ini
   $("today-button").addEventListener("click", () => selectDate(todayWIB(), true));
   $("refresh").addEventListener("click", refresh); $("retry-session").addEventListener("click", refresh);
   document.querySelectorAll("[data-pending]").forEach(button => button.addEventListener("click", () => { $("nav-message").textContent = `Halaman ${button.dataset.pending} belum tersedia.`; }));
@@ -181,6 +199,8 @@
     if (document.hidden) { clearTimeout(state.timer); state.controller?.abort(); }
     else { updateClock(); refresh(); }
   });
+
+  // tombol logout
   window.addEventListener("focus", () => { if (!document.hidden && !state.stopped) refresh(); });
   window.addEventListener("online", () => { updateClock(); refresh(); });
   window.addEventListener("pagehide", () => { state.stopped = true; clearTimeout(state.timer); state.controller?.abort(); });

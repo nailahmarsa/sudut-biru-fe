@@ -49,12 +49,12 @@
   }
   function render(data) {
     const totals = data.days.reduce((s,d)=>({orders:s.orders+d.orders,revenue:s.revenue+d.revenue,qris:s.qris+d.qris,cash:s.cash+d.cash}),{orders:0,revenue:0,qris:0,cash:0});
-    $("report-revenue").textContent = money(totals.revenue); $("report-orders").textContent = `${num(totals.orders)} pesanan`;
-    $("report-period").textContent = `${labelMonth(data.month)} · s.d. ${dayLabel.format(parseDay(data.through_date))}`;
-    $("report-payment").textContent = totals.orders === 0 ? "Belum ada pembayaran lunas" : totals.qris && totals.cash ? "Pembayaran QRIS & tunai" : totals.qris ? "Seluruh pembayaran QRIS" : totals.cash ? "Seluruh pembayaran tunai" : "Transaksi lunas tanpa omzet";
-    $("report-best").textContent = data.best_seller?.name || "Belum ada";
-    $("report-best-note").textContent = data.best_seller ? `${num(data.best_seller.qty)} ${data.best_seller.unit || "item"} · ${money(data.best_seller.revenue)}` : "Belum ada menu terjual";
-    $("report-rows").replaceChildren();
+    $("report-revenue").textContent = money(totals.revenue); $("report-orders").textContent = `${num(totals.orders)} pesanan`; // total omzet dan pesanan
+    $("report-period").textContent = `${labelMonth(data.month)} · s.d. ${dayLabel.format(parseDay(data.through_date))}`; // periode s.d dibawah total omzet
+    $("report-payment").textContent = totals.orders === 0 ? "Belum ada pembayaran lunas" : totals.qris && totals.cash ? "Pembayaran QRIS & tunai" : totals.qris ? "Seluruh pembayaran QRIS" : totals.cash ? "Seluruh pembayaran tunai" : "Transaksi lunas tanpa omzet"; // qris dan tunai
+    $("report-best").textContent = data.best_seller?.name || "Belum ada"; // best seller
+    $("report-best-note").textContent = data.best_seller ? `${num(data.best_seller.qty)} ${data.best_seller.unit || "item"} · ${money(data.best_seller.revenue)}` : "Belum ada menu terjual"; // jml terjual utk menu best seller
+    $("report-rows").replaceChildren(); //tabel rincian harian pada bulan terpilih
     const days = [...data.days].sort((a,b)=>a.date.localeCompare(b.date));
     if (!days.length) { const cell = $("report-rows").insertRow().insertCell(); cell.colSpan = 5; cell.textContent = "Belum ada transaksi lunas pada bulan ini."; }
     days.forEach(d => { const row = $("report-rows").insertRow(); [dayLabel.format(parseDay(d.date)),num(d.orders),money(d.revenue),money(d.orders ? d.revenue/d.orders : 0),d.date === todayWIB() ? "Berjalan" : "Selesai"].forEach(v=>row.insertCell().textContent=v); });
@@ -70,7 +70,7 @@
     }
     clearTimeout(state.timer); state.controller?.abort();
     const month = state.month, version = ++state.version, controller = new AbortController(); state.controller = controller;
-    const timeout = setTimeout(()=>controller.abort(),12000); $("report-refresh").disabled = true; $("export-report").disabled = true;
+    const timeout = setTimeout(()=>controller.abort(),12000); $("report-refresh").disabled = true; $("export-report").disabled = true; // tombol perbarui
     try {
       const session = await request("/auth/check-session.php",{signal:controller.signal}); if (version !== state.version) return;
       if (session?.user?.role !== "admin" || [true, 1, "1"].includes(session.user.must_change_password)) { deny(); throw new Error("Akses Admin dan perubahan sandi awal diperlukan."); }
@@ -86,12 +86,12 @@
       else $("report-sync").textContent=message+(state.last?` Menampilkan data terakhir ${time.format(state.last)} WIB. Ekspor menunggu pembaruan berhasil.`:" Data belum tersedia.")+(state.missing?" Klik Perbarui setelah API siap.":"");
     } finally { clearTimeout(timeout); if(version===state.version){ $("report-refresh").disabled=false;$("export-report").disabled=!state.fresh||!state.data||state.stopped;if(!state.stopped&&!document.hidden&&!state.printing)state.timer=setTimeout(()=>refresh(),5000); } }
   }
-  $("report-month").addEventListener("change",e=>{ if(e.target.checkValidity()&&validMonth(e.target.value))selectMonth(e.target.value);else e.target.value=state.month; });
+  $("report-month").addEventListener("change",e=>{ if(e.target.checkValidity()&&validMonth(e.target.value))selectMonth(e.target.value);else e.target.value=state.month; }); // periode bulan
   $("report-refresh").addEventListener("click",()=>refresh(true));$("retry-session").addEventListener("click",()=>refresh(true));
   function preparePrint() { state.printing=true;clearTimeout(state.timer);state.controller?.abort();++state.version;$("report-print-note").textContent=state.data?`Periode: ${labelMonth(state.data.month)} · Data diperbarui ${longDate.format(state.last)} ${time.format(state.last)} WIB. Hanya transaksi lunas; rata-rata = omzet ÷ pesanan.`:"Laporan belum tersedia."; }
   window.addEventListener("beforeprint",preparePrint);
   window.addEventListener("afterprint",()=>{ state.printing=false;clock();refresh(); });
-  $("export-report").addEventListener("click", async () => {
+  $("export-report").addEventListener("click", async () => {   //ekspor pdf
     if (!state.data || !state.fresh || state.stopped || state.printing) return;
     state.printing = true; clearTimeout(state.timer); $("export-report").disabled = true;
     const month = state.month, controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 30000);
