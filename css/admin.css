@@ -176,7 +176,7 @@ body:has(.menu-form-dialog[open]) { overflow: hidden; }
 #save-restock { min-height: 48px; border-radius: 8px; background: #2563eb; font-size: 14px; font-weight: 600; }.stock-message { margin: 12px 0 0; font-size: 14px; }.stock-message:empty { display: none; }
 /* Riwayat stok masuk dan pemakaian */
 .stock-history { margin-top: 32px; }.stock-history h2 { margin-bottom: 8px; }.stock-history-note, .stock-footnote { color: #64748b; font-size: 12px; }.stock-footnote { margin: 32px 0 16px; }
-/* Stok di layar kecil — sesuaikan area gulir dan tumpuk kolom form di HP. */
+/* Stok di layar kecil */
 @media (max-width: 991.98px), (max-height: 650px) { .stock-scroll { max-height: none; overflow: visible; padding-right: 0; scrollbar-gutter: auto; } }
 @media (max-width: 767.98px) { .stock-summary { grid-template-columns: 1fr; }.stock-form-top, .stock-form-bottom { grid-template-columns: 1fr; }.stock-restock-panel { padding: 16px; }.stock-restock-panel .form-control, .stock-restock-panel .form-select { font-size: 16px; }.stock-scroll { margin-top: 24px; } }
 
@@ -214,7 +214,7 @@ body:has(.menu-form-dialog[open]) { overflow: hidden; }
 .staff-content .btn-primary, .staff-dialog .btn-primary { background:#2563eb; border-color:#2563eb; color:#fff; font-size:14px; font-weight:600; border-radius:8px; min-height:44px; }
 .staff-content .btn-primary:hover, .staff-dialog .btn-primary:hover { background:#1d4ed8; }
 .staff-heading > button { padding:10px 24px; white-space:nowrap; }
-/* Info staf */
+/* Info akses */
 .staff-info { padding:20px; background:#eff6ff; border-radius:12px; margin-bottom:32px; font-size:14px; color:#2563eb; }
 .staff-info strong { color:#1d4ed8; font-weight:600; }
 .staff-info p { margin:8px 0 0; }
@@ -229,7 +229,7 @@ body:has(.menu-form-dialog[open]) { overflow: hidden; }
 .staff-table td:last-child { white-space:nowrap; }
 
 /* Tombol Edit, Reset sandi, Nonaktifkan */
-/* Tombol aksi per kasir — ukuran dan jarak antartombol. */
+/* Tombol aksi per kasir */
 .staff-table .staff-action-btn { display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:8px 14px; border:0; border-radius:6px; font:600 12px/1.4 Inter,sans-serif; text-decoration:none; cursor:pointer; white-space:nowrap; }
 .staff-table .staff-action-btn + .staff-action-btn { margin-left:10px; }
 /* Warna aksi */
@@ -248,7 +248,7 @@ body:has(.menu-form-dialog[open]) { overflow: hidden; }
 .staff-bottom p, .staff-bottom .btn, #staff-message { font-size:12px; }
 #staff-message { color:#64748b; }
 
-/* Form tambah / edit / reset sandi */
+/* Form tambah  */
 .staff-dialog { box-sizing:border-box; width:480px; max-width:calc(100vw - 32px); max-height:calc(100dvh - 32px); margin:auto; padding:28px; border:0; border-radius:12px; color:#0f172a; background:#fff; overflow-y:auto; font:14px/1.5 Inter,sans-serif; }
 .staff-dialog::backdrop { background:#0f172a99; }
 body:has(.staff-dialog[open]), body:has(.staff-status-dialog[open]) { overflow:hidden; }

@@ -93,7 +93,7 @@ if(recovery){let busy=false;recovery.addEventListener('submit',async event=>{eve
 const reset=document.getElementById('form-reset');
 if(reset){
   const token=new URLSearchParams(location.search).get('token'),message=document.getElementById('pesan-reset'),button=reset.querySelector('[type=submit]');let busy=false,valid=false;button.disabled=true;
-  // Token tetap di memori halaman; keluarkan dari address bar agar tidak ikut disalin.
+  // Token tetap di memori halaman
   if(token)history.replaceState(null,'',location.pathname);
   (async()=>{try{if(!token)throw new Error('Tautan reset tidak lengkap. Buka tautan dari email atau minta tautan baru.');await authRequest('/auth/reset-password.php?token='+encodeURIComponent(token));valid=true;button.disabled=false;message.textContent='Masukkan kata sandi baru.';}catch(error){message.textContent=error.message;}})();
   reset.addEventListener('submit',async event=>{event.preventDefault();if(busy||!valid||!reset.reportValidity())return;const password=document.getElementById('sandi-baru').value,confirm_password=document.getElementById('konfirmasi-sandi').value,n=new TextEncoder().encode(password).length;if(n<8||n>72||password!==confirm_password){message.textContent='Sandi harus 8–72 byte dan sama dengan konfirmasi.';return;}busy=true;button.disabled=true;try{await authRequest('/auth/reset-password.php',{token,password,confirm_password});reset.reset();valid=false;message.textContent='Kata sandi berhasil diubah. Silakan kembali ke Login.';const link=document.createElement('a');link.href='login.html';link.textContent='Masuk sekarang';link.className='btn btn-primary mt-3';message.after(link);}catch(error){message.textContent=error.message;}finally{busy=false;button.disabled=!valid;}});
