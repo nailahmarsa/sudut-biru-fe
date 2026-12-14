@@ -116,7 +116,7 @@
     finally{busy=false;setControls();if(!stopped&&!document.hidden)timer=setTimeout(refresh,5000);}
   }
   $('shift-filter').onchange=e=>{selected=e.target.value;summary();};$('history-refresh').onclick=refresh;
-  $('btnSebelumnya').onclick=()=>{if(!busy&&fresh&&page>1){page--;refresh();}};
+  $('btnSebelumnya').onclick=()=>{if(!busy&&fresh&&page>1){page--;refresh();}}; //pagination
   $('btnBerikutnya').onclick=()=>{if(!busy&&fresh&&page<pages){page++;refresh();}};
   $('btnCetakRingkasan').onclick=()=>{
     const s=shifts.find(x=>String(x.shift_id)===selected);if(!s||!fresh||busy)return;
